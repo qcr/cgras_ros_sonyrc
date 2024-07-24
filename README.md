@@ -10,14 +10,19 @@
 ## Configure USB Memory
 This configuration is for Ubuntu:
 - Open `/etc/default/grub` with a text editor.
-- Change “*quiet splash*” to the command below.
+- Change “*quiet splash*” to the command below:
+
 	Before:
 	GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
 	After:
 	GRUB_CMDLINE_LINUX_DEFAULT="quiet splash usbcore.usbfs_memory_mb=150"
+
 - Save & Close the file and update grub.
-	`$ sudo update-grub`
+
+	$ sudo update-grub
+	
 - Reboot and make sure that “150” is written in the configuration file.
-	`$ cat /sys/module/usbcore/parameters/usbfs_memory_mb`
-	`150`
+
+	$ cat /sys/module/usbcore/parameters/usbfs_memory_mb
+	150
 
