@@ -117,6 +117,8 @@ catkin_package(
 ## Your package locations should be listed before other locations
 include_directories(
   include
+  Sony_Remote_SDK_v1_12/app
+  Sony_Remote_SDK_v1_12/app/CRSDK
   ${catkin_INCLUDE_DIRS}
 )
 
@@ -145,9 +147,13 @@ add_executable(${PROJECT_NAME}_node src/cgras_ros_sonyrc_node.cpp src/slr_driver
 ## same as for the library above
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
+## find the Sony Remote Camera SDK libraries
+find_library(camera_remote Cr_Core HINTS Sony_Remote_SDK_v1_12/external/crsdk)
+
 ## Specify libraries to link a library or executable target against
 target_link_libraries(${PROJECT_NAME}_node
    ${catkin_LIBRARIES}
+   ${camera_remote}
 )
 
 #############
