@@ -1,5 +1,7 @@
 # CGRAS A7R III SLR Camera Node
 
+![QUT REF Collection](https://badgen.net/badge/collections/QUT%20REF-RAS?icon=github) 
+
 ## Setup the Sony Remote Camera SDK
 
 - The **Sony Remote Camera SDK** can be found at: (https://support.d-imaging.sony.co.jp/app/sdk/en/index.html), for a range of different operating systems. 
