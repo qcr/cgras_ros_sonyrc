@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdlib>
 #include <vector>
 #include "ros/ros.h"
 #include "CRSDK/CameraRemote_SDK.h"
@@ -60,6 +61,8 @@ public:
      * @return int : The number of connected devices, or else -1 if there was an error.
      */
      int get_camera_info_list(std::vector<std::string> * info_list = nullptr);
+
+
 
 private:
     // the current error message

@@ -1,8 +1,14 @@
 cmake_minimum_required(VERSION 3.0.2)
-project(cgras_ros_sonyrc)
+project(cgras_ros_sonyrc LANGUAGES CXX)
 
 ## Compile as C++11, supported in ROS Kinetic and newer
-add_compile_options(-std=c++11)
+add_compile_options(-std=c++17)
+
+message(CMAKE_MODULE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Sony_Remote_SDK_v1_12/cmake")
+
+### Append project cmake script dir
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/Sony_Remote_SDK_v1_12/cmake)
+
 
 ## Find catkin macros and libraries
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
@@ -15,6 +21,7 @@ find_package(catkin REQUIRED COMPONENTS
 
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
+find_package(OpenCV 4 REQUIRED)
 
 
 ## Uncomment this if the package has a setup.py. This macro ensures
@@ -113,13 +120,17 @@ catkin_package(
 ## Build ##
 ###########
 
+### Enumerate project files
+include(enum_cli_hdr)
+include(enum_cli_src)
+include(enum_crsdk_hdr)
+
 ## Specify additional locations of header files
 ## Your package locations should be listed before other locations
 include_directories(
   include
-  Sony_Remote_SDK_v1_12/app
-  Sony_Remote_SDK_v1_12/app/CRSDK
   ${catkin_INCLUDE_DIRS}
+  ${OpenCV_INCLUDE_DIRS}
 )
 
 ## Declare a C++ library
@@ -135,26 +146,62 @@ include_directories(
 ## Declare a C++ executable
 ## With catkin_make all packages are built within a single CMake context
 ## The recommended prefix ensures that target names across packages don't collide
-add_executable(${PROJECT_NAME}_node src/cgras_ros_sonyrc_node.cpp src/slr_driver.cpp)
+set(cgras_ros_sonyrc_node "${PROJECT_NAME}_node")
+add_executable(${cgras_ros_sonyrc_node}
+    ${cli_hdrs}
+    ${cli_srcs}
+    ${crsdk_hdrs}
+)
 
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
 ## target back to the shorter version for ease of user use
 ## e.g. "rosrun someones_pkg node" instead of "rosrun someones_pkg someones_pkg_node"
 # set_target_properties(${PROJECT_NAME}_node PROPERTIES OUTPUT_NAME node PREFIX "")
+set_target_properties(${cgras_ros_sonyrc_node} PROPERTIES
+    CXX_STANDARD 17
+    CXX_STANDARD_REQUIRED YES
+    CXX_EXTENSIONS NO
+    BUILD_RPATH "$ORIGIN"
+    INSTALL_RPATH "$ORIGIN"
+)
+
+## Specify char is signed-char to fix mismatch with Raspbian
+target_compile_options(${cgras_ros_sonyrc_node}
+    PRIVATE
+        -fsigned-char
+)
+
+target_include_directories(${cgras_ros_sonyrc_node}
+    PRIVATE
+        ${crsdk_hdr_dir} # defined in enum script
+)
+
+### Configure external library directories
+set(ldir ${CMAKE_CURRENT_SOURCE_DIR}/Sony_Remote_SDK_v1_12/external)
+set(cr_ldir ${ldir}/crsdk)
 
 ## Add cmake target dependencies of the executable
 ## same as for the library above
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 ## find the Sony Remote Camera SDK libraries
-find_library(camera_remote Cr_Core HINTS Sony_Remote_SDK_v1_12/external/crsdk)
+# find_library(camera_remote Cr_Core HINTS Sony_Remote_SDK_v1_12/build) #external/crsdk)
+find_library(camera_remote Cr_Core HINTS ${cr_ldir})
 
 ## Specify libraries to link a library or executable target against
-target_link_libraries(${PROJECT_NAME}_node
-   ${catkin_LIBRARIES}
-   ${camera_remote}
+target_link_libraries(${cgras_ros_sonyrc_node}
+    PRIVATE
+        ${camera_remote}
+    ${catkin_LIBRARIES}
 )
+
+## Copy required library binaries
+add_custom_command(TARGET ${cgras_ros_sonyrc_node} PRE_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${cr_ldir} $<TARGET_FILE_DIR:${cgras_ros_sonyrc_node}>
+)
+
+#target_link_libraries(${cgras_ros_sonyrc_node} ${catkin_LIBRARIES})
 
 #############
 ## Install ##
