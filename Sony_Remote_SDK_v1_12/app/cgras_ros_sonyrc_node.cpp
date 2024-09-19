@@ -73,6 +73,7 @@ int main(int argc, char* argv[]) {
 
         // connect to the camera
         camera->connect(SDK::CrSdkControlMode_Remote, SDK::CrReconnecting_ON);
+        // detect any arror
         if (camera->was_there_an_error()) {
             cli::tout << *err_msg << "\n";
         }

@@ -10,4 +10,9 @@ std::basic_ostream<text_char>& tout = std::wcout;
 std::basic_istream<text_char>& tin  = std::cin;
 std::basic_ostream<text_char>& tout = std::cout;
 #endif
+
+void set_ostream(std::basic_ostream<text_char> & to) {
+    std::basic_ostream<text_char>& tout = to;
+}
+
 } // namespace cli

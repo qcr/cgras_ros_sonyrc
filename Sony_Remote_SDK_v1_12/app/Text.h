@@ -31,6 +31,9 @@ using tsmatch = std::match_results<text::const_iterator>;
 using text_stringstream = std::basic_stringstream<text_char>;
 extern std::basic_istream<text_char>& tin;
 extern std::basic_ostream<text_char>& tout;
+
+void set_ostream(std::basic_ostream<text_char> & to);
+
 } // namespace cli
 
 #endif // !TEXT_H
