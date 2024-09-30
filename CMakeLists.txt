@@ -4,7 +4,7 @@ project(cgras_ros_sonyrc LANGUAGES CXX)
 ## Compile as C++11, supported in ROS Kinetic and newer
 add_compile_options(-std=c++17)
 
-message(CMAKE_MODULE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Sony_Remote_SDK_v1_12/cmake")
+# message(CMAKE_MODULE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Sony_Remote_SDK_v1_12/cmake")
 
 ### Append project cmake script dir
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/Sony_Remote_SDK_v1_12/cmake)
@@ -14,9 +14,13 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/Sony_Remote_SDK_v1_12/
 ## if COMPONENTS list like find_package(catkin REQUIRED COMPONENTS xyz)
 ## is used, also find other catkin packages
 find_package(catkin REQUIRED COMPONENTS
-  roscpp
-  rospy
-  std_msgs
+    cgras_messages
+    actionlib
+    actionlib_msgs
+    roscpp
+    rospy
+    std_msgs
+    std_srvs
 )
 
 ## System dependencies are found with CMake's conventions
@@ -112,7 +116,7 @@ find_package(OpenCV 4 REQUIRED)
 catkin_package(
   INCLUDE_DIRS include
 #  LIBRARIES cgras_ros_sonyrc
-  CATKIN_DEPENDS roscpp rospy std_msgs
+  CATKIN_DEPENDS actionlib_msgs roscpp rospy std_msgs std_srvs
 #  DEPENDS system_lib
 )
 
@@ -129,6 +133,7 @@ include(enum_crsdk_hdr)
 ## Your package locations should be listed before other locations
 include_directories(
   include
+  ${CMAKE_CURRENT_SOURCE_DIR}/Sony_Remote_SDK_v1_12/app
   ${catkin_INCLUDE_DIRS}
   ${OpenCV_INCLUDE_DIRS}
 )
@@ -151,6 +156,7 @@ add_executable(${cgras_ros_sonyrc_node}
     ${cli_hdrs}
     ${cli_srcs}
     ${crsdk_hdrs}
+    src/camera_server.cpp
 )
 
 ## Rename C++ executable without prefix
@@ -184,6 +190,7 @@ set(cr_ldir ${ldir}/crsdk)
 ## Add cmake target dependencies of the executable
 ## same as for the library above
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+# add_dependencies(${cgras_ros_sonyrc_node} ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 ## find the Sony Remote Camera SDK libraries
 # find_library(camera_remote Cr_Core HINTS Sony_Remote_SDK_v1_12/build) #external/crsdk)
