@@ -6,6 +6,8 @@
  * @param nh : the ROS node handle
  */
 camera_server::camera_server(ros::NodeHandle * nh) {
+    // set the local node handle pointer
+    this_nh = nh;
     // create the snap service
     snap_server = new camera_snap_action(*nh, "/cgras/camera/snap",
                                          boost::bind(&camera_server::camera_snap_cb, this, _1), false);
@@ -17,9 +19,15 @@ camera_server::camera_server(ros::NodeHandle * nh) {
                                                 false);
     // start the service
     settings_server->start();
+    // create an SDK camera manager
+    cam_man = new camera_connection_manager();
 }
 
 camera_server::~camera_server(void) {
+    // release the camera resource
+    if (cam_man->is_sdk_initialised()) {
+        cam_man->release_sdk();
+    }
     // shutdown the services
     settings_server->shutdown();
     snap_server->shutdown();
@@ -27,6 +35,28 @@ camera_server::~camera_server(void) {
     delete snap_server;
     // delete the settings service
     delete settings_server;
+    // delete the camera manager
+    delete cam_man;
+}
+
+/**
+ * @brief connect_to_camera - attempts to initialise the SDK, enumerate cameras,
+ * and connect to the designated camera.
+ * @return bool : true if the operation was successful, otherwise false
+ */
+bool camera_server::connect_to_camera(void) {
+    // attempt to initialise the SDK
+    if (!cam_man->initialise_sdk()) {
+        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        return false;
+    }
+    // enumerate cameras
+    if (!cam_man->enumerate_cameras()) {
+        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        return false;
+    }
+
+    return true;
 }
 
 /**
