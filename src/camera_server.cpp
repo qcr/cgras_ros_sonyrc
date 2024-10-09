@@ -9,18 +9,26 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     // set the local node handle pointer
     this_nh = nh;
     // create the snap service
-    snap_server = new camera_snap_action(*nh, "/cgras/camera/snap",
+    snap_server = new camera_snap_action(*this_nh, "/cgras/camera/snap",
                                          boost::bind(&camera_server::camera_snap_cb, this, _1), false);
     // start the service
     snap_server->start();
     // create the settings service
-    settings_server = new camera_setting_action(*nh, "/cgras/camera/setting",
+    settings_server = new camera_setting_action(*this_nh, "/cgras/camera/setting",
                                                 boost::bind(&camera_server::camera_setting_cb, this, _1),
                                                 false);
     // start the service
     settings_server->start();
+    // create the image transporter
+    live_view_image_trans = new image_transport::ImageTransport(*this_nh);
+    // set hints to compressed
+    image_transport_hints = new image_transport::TransportHints("compressed");
+    // create the liveview publisher
+    live_view_publisher = live_view_image_trans->advertise("/cgras/camera/liveview", 1);
     // create an SDK camera manager
     cam_man = new camera_connection_manager();
+    // initialise the live-view image
+    the_live_view_image = nullptr;
 }
 
 camera_server::~camera_server(void) {
@@ -35,6 +43,10 @@ camera_server::~camera_server(void) {
     delete snap_server;
     // delete the settings service
     delete settings_server;
+    // delete the hints
+    delete image_transport_hints;
+    // delete the image transport
+    delete live_view_image_trans;
     // delete the camera manager
     delete cam_man;
 }
@@ -55,7 +67,16 @@ bool camera_server::connect_to_camera(void) {
         ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
         return false;
     }
+    // get the first available USB camera
+    if (!cam_man->get_first_camera()) {
+        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        return false;
+    }
 
+    if (cam_man->is_camera_usb_listed()) {
+        cli::tout << "Camera is listed! \n";
+    }
+    // return the success state
     return true;
 }
 
@@ -100,4 +121,19 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
         settings_server->setAborted(camera_setting_result);
     }
 
+}
+
+/**
+ * @brief publish_live_view - if a live-view image exists, publishes the latest live-view
+ * image.
+ * @return bool : true if successful, otherwise false
+ */
+bool camera_server::publish_live_view(void) {
+    // see if there is a live-view image available
+    if (the_live_view_image != nullptr) {
+        // publish the available image
+        live_view_publisher.publish(the_live_view_image);
+        return true;
+    }
+    return false;
 }

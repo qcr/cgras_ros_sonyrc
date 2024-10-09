@@ -1,93 +1,24 @@
 #pragma once
 
+#include <iostream>
+#include <stdexcept>
+#include <stdio.h>
+#include <string>
 #include <iomanip>
 #include <cstdlib>
 #include <vector>
-#include <usb.h>
+#include <opencv2/opencv.hpp>
 #include "CRSDK/CameraRemote_SDK.h"
 #include "CameraDevice.h"
 #include "ConnectionInfo.h"
 #include "Text.h"
 
 /**
- * @brief The camera_connection_manager class - provides initialisation and release of the Sony Remote
- * Camera SDK, along with camera enumeration and selection methods.
- *
- * @author Rune Rasmussen
- * @date 01/10/2024
+ * @brief test_camera_pid - executes the lsusb command and tests if a devices pid exists
+ * @param pid : device pid
+ * @return bool : true if the device pid is active, otherwise false
  */
-class camera_connection_manager {
-
-public:
-    /**
-     * @brief camera_connection_manager - contructs a class for detecting and managing connected cameras
-     */
-    camera_connection_manager(void);
-
-    // destructor
-    virtual ~camera_connection_manager(void);
-
-    /**
-     * @brief was_there_an_error - returns the error state of the most recent method call.
-     *
-     * @return bool - true if there was an error in the last operation, otherwise false
-     */
-    bool was_there_an_error(void) { return error_check; }
-
-    /**
-     * @brief get_error_message - return the most recent error message
-     *
-     * @return std::string * - the error message pointer
-     */
-    std::string * get_error_message(void) { return &error_msg; }
-
-
-    /**
-     * @brief initialise_sdk - attempts to initialise the Sony Remote Camera SDK
-     * @return bool : true if the initialisation was successful, otherwise false
-     */
-    bool initialise_sdk(void);
-
-    /**
-     * @brief is_sdk_initialised - convenience method to test if the SDK was initialised.
-     * @return bool : true if the SDK has been initialised, false otherwise.
-     */
-    bool is_sdk_initialised(void) { return is_SDK_initialiased; }
-
-    /**
-     * @brief release_sdk - releases the SDK initialisation iff the SDK has been initialised.
-     * @pre this->is_sdk_initialised() == true
-     * @post this->is_sdk_initialised() == false
-     */
-    void release_sdk(void);
-
-    /**
-     * @brief enumerate_cameras - attempts to get an enumeration of connected cameras.
-     * @return bool : true if successful, false otherwise
-     */
-    bool enumerate_cameras(void);
-
-    /**
-     * @brief get_first_camera - gets the first available USB camera.
-     * @return bool : true if successful, otherwise false
-     * @pre this->enumerate_cameras() == true
-     */
-    bool get_first_camera(void);
-
-
-
-private:
-    // the SDK initialisation variable
-    bool is_SDK_initialiased;
-    // the error check
-    bool error_check;
-    // a string stream to capture parent's cli::tout
-    std::stringstream tout_stream;
-    // the current error message
-    std::string error_msg;
-    // a pointer to the list of available cameras
-    SCRSDK::ICrEnumCameraObjectInfo * camera_list;
-};
+bool test_camera_pid(std::string pid);
 
 /**
  * @brief The slr_driver class - provides an object wrapper for the Sony Remote Camera SDK and exposes
@@ -144,6 +75,13 @@ public:
      */
     bool update_liveview_image(void);
 
+    /**
+     * @brief get_image_data_block_ptr - gets the pointer to image data block that will receive
+     * the live-view images
+     * @return SCRSDK::CrImageDataBlock : the live-view image or nullptr.
+     */
+    SCRSDK::CrImageDataBlock * get_image_data_block_ptr(void) { return liveview_data_block; }
+
     //////// functions overridden from cli::CameraDevice //////////
 
     // Try to connect to the device
@@ -167,5 +105,115 @@ private:
     CrInt8u * liveview_buffer;
 
 };
+
+// define a shared pointer type for the camera device object
+typedef std::shared_ptr<slr_driver> CameraDevicePtr;
+
+/**
+ * @brief The camera_connection_manager class - provides initialisation and release of the Sony Remote
+ * Camera SDK, along with camera enumeration and selection methods.
+ *
+ * @author Rune Rasmussen
+ * @date 01/10/2024
+ */
+class camera_connection_manager {
+
+public:
+    /**
+     * @brief camera_connection_manager - contructs a class for detecting and managing connected cameras
+     */
+    camera_connection_manager(void);
+
+    // destructor
+    virtual ~camera_connection_manager(void);
+
+    /**
+     * @brief was_there_an_error - returns the error state of the most recent method call.
+     *
+     * @return bool - true if there was an error in the last operation, otherwise false
+     */
+    bool was_there_an_error(void) { return error_check; }
+
+    /**
+     * @brief get_error_message - return the most recent error message
+     *
+     * @return std::string * - the error message pointer
+     */
+    std::string * get_error_message(void) { return &error_msg; }
+
+
+    /**
+     * @brief initialise_sdk - attempts to initialise the Sony Remote Camera SDK
+     * @return bool : true if the initialisation was successful, otherwise false
+     */
+    bool initialise_sdk(void);
+
+    /**
+     * @brief is_sdk_initialised - convenience method to test if the SDK was initialised.
+     * @return bool : true if the SDK has been initialised, false otherwise.
+     */
+    bool is_sdk_initialised(void) { return is_SDK_initialiased; }
+
+    /**
+     * @brief release_sdk - releases the SDK initialisation iff the SDK has been initialised.
+     * @pre this->is_sdk_initialised() == true
+     * @post this->is_sdk_initialised() == false
+     */
+    void release_sdk(void);
+
+    /**
+     * @brief is_camera_usb_listed - performs an lsusb command and checks the camera is
+     * still active.
+     */
+    bool is_camera_usb_listed(void);
+
+    /**
+     * @brief enumerate_cameras - attempts to get an enumeration of connected cameras.
+     * @return bool : true if successCameraDevicePtrful, false otherwise
+     */
+    bool enumerate_cameras(void);
+
+    /**
+     * @brief get_first_camera - gets the first available USB camera.
+     * @return bool : true if successful, otherwise false
+     * @pre this->enumerate_cameras() == true
+     */
+    bool get_first_camera(void);
+
+    /**
+     * @brief get_live_view_image - returns a pointer to the live-view openCV2 image matrix.
+     * @return cv::Mat : the live-view image or nullptr
+     */
+    cv::Mat * get_live_view_image_ptr(void) { return live_view_image; }
+
+    /**
+     * @brief update_live_view_image - get the latest live-view image from the camera
+     * @return bool : true is successful and false otherwise.
+     * @pre this->get_first_camera(void) && this->is_camera_usb_listed(void)
+     */
+    bool update_live_view_image(void);
+
+
+
+private:
+    // the SDK initialisation variable
+    bool is_SDK_initialiased;
+    // the error check
+    bool error_check;
+    // a string stream to capture parent's cli::tout
+    std::stringstream tout_stream;
+    // the current error message
+    std::string error_msg;
+    // a pointer to the list of available cameras
+    SCRSDK::ICrEnumCameraObjectInfo * camera_list;
+    // the selected camera Pid
+    std::string camera_pid;
+    // the selected camera
+    CameraDevicePtr the_camera;
+    // the live-view image
+    cv::Mat * live_view_image;
+};
+
+
 
 

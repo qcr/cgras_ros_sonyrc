@@ -2,6 +2,11 @@
 
 #include <ros/ros.h>
 #include <ros/console.h>
+#include <image_transport/image_transport.h>
+#include <sensor_msgs/Image.h>
+#include <sensor_msgs/image_encodings.h>
+#include <opencv2/opencv.hpp>
+#include <cv_bridge/cv_bridge.h>
 #include <actionlib/server/simple_action_server.h>
 #include <cgras_messages/SnapAction.h>
 #include <cgras_messages/CameraSettingAction.h>
@@ -11,7 +16,6 @@
 // redefine some of the action server types
 typedef actionlib::SimpleActionServer<cgras_messages::SnapAction> camera_snap_action;
 typedef actionlib::SimpleActionServer<cgras_messages::CameraSettingAction> camera_setting_action;
-typedef std::shared_ptr<slr_driver> CameraDevicePtr;
 
 class camera_server {
 
@@ -44,13 +48,18 @@ public:
      */
     void camera_setting_cb(const cgras_messages::CameraSettingGoalConstPtr & goal);
 
+    /**
+     * @brief publish_live_view - if a live-view image exists, publishes the latest live-view
+     * image.
+     * @return bool : true if successful, otherwise false
+     */
+    bool publish_live_view(void);
+
 private:
     // the local ROS node handle reference
     ros::NodeHandle * this_nh;
     // the camera connection manager
     camera_connection_manager * cam_man;
-    // the camera object
-    CameraDevicePtr * camera;
     // the action snap server
     camera_snap_action * snap_server;
     // the settings server
@@ -63,5 +72,13 @@ private:
     cgras_messages::CameraSettingFeedback camera_setting_feedback;
     // the camera setting result variable
     cgras_messages::CameraSettingResult camera_setting_result;
+    // the live-view image transport
+    image_transport::ImageTransport * live_view_image_trans;
+    // the image transport hint
+    image_transport::TransportHints * image_transport_hints;
+    // the live-view image publisher
+    image_transport::Publisher live_view_publisher;
+    // the most recent live-view image
+    sensor_msgs::ImagePtr the_live_view_image;
 
 };

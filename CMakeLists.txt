@@ -17,6 +17,8 @@ find_package(catkin REQUIRED COMPONENTS
     cgras_messages
     actionlib
     actionlib_msgs
+    image_transport
+    cv_bridge
     roscpp
     rospy
     std_msgs
@@ -26,6 +28,8 @@ find_package(catkin REQUIRED COMPONENTS
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
 find_package(OpenCV 4 REQUIRED)
+#find_package(PkgConfig REQUIRED)
+#    pkg_check_modules(libusb REQUIRED libusb)
 
 
 ## Uncomment this if the package has a setup.py. This macro ensures
@@ -201,6 +205,7 @@ target_link_libraries(${cgras_ros_sonyrc_node}
     PRIVATE
         ${camera_remote}
     ${catkin_LIBRARIES}
+    # ${libusb_LIBRARIES}
 )
 
 ## Copy required library binaries

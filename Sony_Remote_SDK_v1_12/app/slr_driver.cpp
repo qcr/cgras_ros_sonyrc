@@ -1,8 +1,38 @@
 #include "slr_driver.h"
 
+
 /**
-     * @brief camera_connection_manager - contructs a class for detecting and managing connected cameras
-     */
+ * @brief test_camera_pid - executes the lsusb command and tests if a devices pid exists
+ * @param pid : device pid
+ * @return bool : true if the device pid is active, otherwise false
+ */
+bool test_camera_pid(std::string pid) {
+    // the read buffer for fgets
+    char buffer[128];
+    // the line-by-line result from libusb
+    std::string result = "";
+    // open a console pie asa file
+    FILE * pipe = popen("lsusb", "r");
+    // if the piep fails assume false
+    if (!pipe) return false;
+    // for each line
+    while (fgets(buffer, sizeof buffer, pipe) != NULL) {
+        // convert to std::string
+        result = buffer;
+        // check if the pid is a substring
+        if (result.find(pid) != std::string::npos) {
+            // found the device
+            pclose(pipe);
+            return true;
+        }
+    }
+    pclose(pipe);
+    return false;
+}
+
+/**
+ * @brief camera_connection_manager - contructs a class for detecting and managing connected cameras
+ */
 camera_connection_manager::camera_connection_manager(void) {
     // set the current error check
     error_check = false;
@@ -12,10 +42,19 @@ camera_connection_manager::camera_connection_manager(void) {
     cli::set_ostream(tout_stream);
     // initialise the camera list
     camera_list = nullptr;
+    // set the selected default camera id
+    camera_pid = "";
+    // initialise the camera
+    the_camera = nullptr;
+    // the initial live-view image
+    live_view_image = new cv::Mat(cv::Mat::zeros(480, 640, CV_8UC3));
 }
 
 // destructor
-camera_connection_manager::~camera_connection_manager(void) { }
+camera_connection_manager::~camera_connection_manager(void) {
+    // delete the live-view image
+    delete live_view_image;
+}
 
 /**
  * @brief initialise_sdk - attempts to initialise the Sony Remote Camera SDK
@@ -37,6 +76,15 @@ bool camera_connection_manager::initialise_sdk(void) {
     }
     // return the result
     return is_SDK_initialiased;
+}
+
+/**
+ * @brief is_camera_usb_listed - performs an lsusb command and checks the camera is
+ * still active.
+ */
+bool camera_connection_manager::is_camera_usb_listed(void) {
+    // return the lsusb result for the camera pid
+    return test_camera_pid(camera_pid);
 }
 
 /**
@@ -82,7 +130,85 @@ bool camera_connection_manager::enumerate_cameras(void) {
  * @pre this->enumerate_cameras() == true
  */
 bool camera_connection_manager::get_first_camera(void) {
+    // set the error check
+    error_check = false;
+    // get the number of connected cameras
+    unsigned int num_cams = camera_list->GetCount();
+    // for each enumera*the_camera->get_error_message()ted camera
+    for (unsigned int i = 0; i < num_cams; i++) {
+        // get the info
+        auto * cam_inf = camera_list->GetCameraObjectInfo(i);
+        // get the camera type
+        cli::text cam_type(cam_inf->GetConnectionTypeName());
+        // if the camera is USB
+        if (TEXT("USB") == cam_type) {
+            // create the camera
+            the_camera.reset(new slr_driver(i+1, cam_inf));
+            // define a string stream
+            std::stringstream stream;
+            // get the camera pid to hex
+            stream << std::setfill ('0') << std::setw(sizeof(short) << 1) <<
+                std::hex << cam_inf->GetUsbPid();
+            // convert to string
+            camera_pid = std::string(stream.str());
+            // cli::tout << "PID from device " << camera_pid << "\n";
+            // return the camera creation state
+            return true;
+        }
+    }
+    // set the error check
+    error_check = true;
+    // set the error message
+    error_msg = "Camera creation failed: No USB cameras detected";
     return false;
+}
+
+/**
+ * @brief update_live_view_image - get the latest live-view image from the camera
+ * @return bool : true is successful and false otherwise.
+ * @pre this->get_first_camera(void) && this->is_camera_usb_listed(void)
+ */
+bool camera_connection_manager::update_live_view_image(void) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // get update the liveview
+    if (!the_camera->update_liveview_image()) {
+        // get the error message
+        error_msg = *the_camera->get_error_message();
+        // signal the error
+        error_check = true;
+        return false;
+    }
+    // get the liveview image pointer
+    // set the live image data block pointer
+    SCRSDK::CrImageDataBlock * liveview_db = the_camera->get_image_data_block_ptr();
+    // the image data pointer
+    CrInt8u * img_data = liveview_db->GetImageData();
+    // the image size
+    CrInt32u img_size = liveview_db->GetImageSize();
+    // get the live-view image
+    std::vector<uint8_t> jpeg_data(img_data, img_data + img_size);
+    // get the image decoded
+    cv::Mat decoded_img = cv::imdecode(jpeg_data, cv::IMREAD_COLOR);
+    // if the image is empty
+    if (decoded_img.empty()) {
+        // get the error message
+        error_msg = "The Open CV decoded image was empty.";
+        // signal the error
+        error_check = true;
+        return false;
+    }
+    // if the new image is different from the local image
+    if (live_view_image->empty() || live_view_image->size() != decoded_img.size()) {
+        // change the size and type to match
+        live_view_image->create(decoded_img.size(), decoded_img.type());
+    }
+    // copy the image data to the local live-view image
+    decoded_img.copyTo(*live_view_image);
+    // return success
+    return true;
 }
 
 /**
@@ -224,6 +350,7 @@ bool slr_driver::disconnect() {
 }
 
 void slr_driver::OnDisconnected(CrInt32u error) {
+    cli::tout << "Camera disconnected \n";
     // update the device connection state
     m_connected.store(false);
     // get this camera id
