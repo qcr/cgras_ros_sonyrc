@@ -8,15 +8,46 @@
 camera_server::camera_server(ros::NodeHandle * nh) {
     // set the local node handle pointer
     this_nh = nh;
+    // the snap topic
+    std::string snap_top;
+    // the settings topic
+    std::string setting_top;
+    // the live-view topic
+    std::string liveview_top;
+    // the live-view rate
+    double liveview_rate = 15.0;
+    // the camera reconnect rate
+    double camera_reconnect_rate = 0.5;
+
+    if (!ros::param::get("snap_topic", snap_top) ) {
+        snap_top = "cslics/cgras/camera/snap";
+        ROS_INFO("Failed to load snap_topic from the parameter server, using %s instead.", snap_top.c_str());
+    }
+    if (!ros::param::get("setting_topic", setting_top) ) {
+        setting_top = "cslics/cgras/camera/setting";
+        ROS_INFO("Failed to load setting_topic from the parameter server, using %s instead.", setting_top.c_str());
+    }
+    if (!ros::param::get("liveview_topic", liveview_top)) {
+        liveview_top = "/cgras/camera/liveview";
+        ROS_INFO("Failed to load liveview_topic from the parameter server, using %s instead.", liveview_top.c_str());
+    }
+    if (!ros::param::get("liveview_frame_rate", liveview_rate)) {
+        liveview_rate = 15.0;
+        ROS_INFO("Failed to load liveview_frame_rate from the parameter server, using %f instead.", liveview_rate);
+    }
+    if (!ros::param::get("camera_reconnect_rate", camera_reconnect_rate)) {
+        camera_reconnect_rate = 0.5;
+        ROS_INFO("Failed to load camera_reconnect_rate from the parameter server, using %f instead.", camera_reconnect_rate);
+    }
     // create the snap service
-    snap_server = new camera_snap_action(*this_nh, "/cgras/camera/snap",
+    snap_server = new camera_snap_action(*this_nh, snap_top,
                                          boost::bind(&camera_server::camera_snap_cb, this, _1), false);
     // start the service
     snap_server->start();
+
     // create the settings service
-    settings_server = new camera_setting_action(*this_nh, "/cgras/camera/setting",
-                                                boost::bind(&camera_server::camera_setting_cb, this, _1),
-                                                false);
+    settings_server = new camera_setting_action(*this_nh, setting_top,
+                                        boost::bind(&camera_server::camera_setting_cb, this, _1), false);
     // start the service
     settings_server->start();
     // create the image transporter
@@ -24,11 +55,21 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     // set hints to compressed
     image_transport_hints = new image_transport::TransportHints("compressed");
     // create the liveview publisher
-    live_view_publisher = live_view_image_trans->advertise("/cgras/camera/liveview", 1);
+    live_view_publisher = live_view_image_trans->advertise(liveview_top, 1);
     // create an SDK camera manager
     cam_man = new camera_connection_manager();
     // initialise the live-view image
     the_live_view_image = nullptr;
+    // create the live-view timer event
+    liveview_timer = this_nh->createTimer(ros::Duration(1.0/liveview_rate),
+                                          &camera_server::liveview_timer_callback, this);
+    // make sure the timer is not started
+    liveview_timer.stop();
+    // create the camera reconnect timer event
+    reconnect_timer = this_nh->createTimer(ros::Duration(1.0/camera_reconnect_rate),
+                                         &camera_server::camera_reconnect_callback, this);
+    // make sure the reconnect timer is started
+    reconnect_timer.start();
 }
 
 camera_server::~camera_server(void) {
@@ -72,12 +113,28 @@ bool camera_server::connect_to_camera(void) {
         ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
         return false;
     }
-
+    // test the USB camera is showing up in the lsusb call
     if (cam_man->is_camera_usb_listed()) {
-        cli::tout << "Camera is listed! \n";
+        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        return false;
+    }
+    // connect the camera
+    if (!cam_man->connect_selected_camera()) {
+        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        return false;
     }
     // return the success state
     return true;
+}
+
+/**
+ * @brief release_the_camera - releases only the camera resources and the Sony SDK.
+ */
+void camera_server::release_the_camera(void) {
+    // release the camera resource
+    if (cam_man->is_sdk_initialised()) {
+        cam_man->release_sdk();
+    }
 }
 
 /**
@@ -124,6 +181,26 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
 }
 
 /**
+ * @brief refresh_live_view_image - requests a new live-view image from the camera and updates
+ * the local sensor_msgs/image.
+ * @return bool : true if successful and false otherwise.
+ */
+bool camera_server::refresh_live_view_image(void) {
+    // get the latest live-view image from the camera
+    if (!cam_man->update_live_view_image()) {
+        // log error message
+        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        return false;
+    }
+    // get a pointer to the camera manager's cv Mat image object
+    cv::Mat * img = cam_man->get_live_view_image_ptr();
+    // get the sensor msgs image
+    the_live_view_image = cv_bridge::CvImage(std_msgs::Header(), sensor_msgs::image_encodings::RGB8, *img).toImageMsg();
+    // return success state
+    return true;
+}
+
+/**
  * @brief publish_live_view - if a live-view image exists, publishes the latest live-view
  * image.
  * @return bool : true if successful, otherwise false
@@ -136,4 +213,44 @@ bool camera_server::publish_live_view(void) {
         return true;
     }
     return false;
+}
+
+/**
+ * @brief liveview_timer_callback - the callback function for processing live-view image
+ * publishing.
+ */
+void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
+    // do basic test first
+    if (!cam_man->is_camera_connected()) {
+        // stop the live-view again
+        liveview_timer.start();
+        // start the reconnect timer
+        reconnect_timer.stop();
+        return;
+    }
+    // TODO: otherwise do live-view
+}
+
+/**
+ * @brief camera_reconnect_callback - the callback function that attempts a reconnection with
+ * the camera if the connectio nis lost.
+ */
+void camera_server::camera_reconnect_callback(const ros::TimerEvent & e) {
+    // do basic test first
+    if (cam_man->is_camera_connected()) {
+        // stop the reconnect timer
+        reconnect_timer.stop();
+        // start the live-view again
+        liveview_timer.start();
+        return;
+    }
+    // release and try again
+    release_the_camera();
+    // try to reconnect
+    if (connect_to_camera()) {
+        // stop the reconnect timer
+        reconnect_timer.stop();
+        // start the live-view again
+        liveview_timer.start();
+    }
 }

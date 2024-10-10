@@ -181,6 +181,19 @@ public:
     bool get_first_camera(void);
 
     /**
+     * @brief connect_selected_camera - connects the camera for imaging and data transfers.
+     * @return bool : true if successful, otherwise false
+     * @pre this->get_first_camera(void) && this->is_camera_usb_listed(void)
+     */
+    bool connect_selected_camera(void);
+
+    /**
+     * @brief is_camera_connected - performs a test to verify the camera connection
+     * @return bool : true if the camera is connected, false otherwise
+     */
+    bool is_camera_connected(void);
+
+    /**
      * @brief get_live_view_image - returns a pointer to the live-view openCV2 image matrix.
      * @return cv::Mat : the live-view image or nullptr
      */
@@ -189,7 +202,7 @@ public:
     /**
      * @brief update_live_view_image - get the latest live-view image from the camera
      * @return bool : true is successful and false otherwise.
-     * @pre this->get_first_camera(void) && this->is_camera_usb_listed(void)
+     * @pre this->connect_selected_camera(void)
      */
     bool update_live_view_image(void);
 
@@ -212,6 +225,10 @@ private:
     CameraDevicePtr the_camera;
     // the live-view image
     cv::Mat * live_view_image;
+    // the live-view image in grayscale
+    cv::Mat * live_view_image_gray;
+    // applies Variance of the Laplacian method to compute focus performance
+    double measure_focus_performance(void);
 };
 
 

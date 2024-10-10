@@ -4,11 +4,18 @@
     <arg name="use_camera" default="true" />
     <arg name="agent_output" default="screen" />
     <arg name="cgras_home" default="/home/qcr/cgras_data" />
+    <arg name="ram_drive_path" default="/home/qcr/cgras_data" />
 
     <group ns="$(arg namespace)">
         <param name="use_camera" type="boolean" value="$(arg use_camera)" />
         <param name="agent_output" type="string" value="$(arg agent_output)" />
         <param name="cgras_home" type="string" value="$(arg cgras_home)" />
+        <param name="ram_path" type="string" value="$(arg ram_drive_path)" />
+        <param name="snap_topic" type="string" value="/cgras/camera/snap" />
+        <param name="setting_topic" type="string" value="/cgras/camera/setting" />
+        <param name="liveview_topic" type="string" value="/cgras/camera/liveview" />
+        <param name="liveview_frame_rate" type="double" value="15.0" />
+        <param name="camera_reconnect_rate" type="double" value="0.5" />
 
         <node pkg="cgras_ros_sonyrc" type="cgras_ros_sonyrc_node" name="cgras_ros_sonyrc_node" output="$(arg agent_output)" respawn="true">
         </node>

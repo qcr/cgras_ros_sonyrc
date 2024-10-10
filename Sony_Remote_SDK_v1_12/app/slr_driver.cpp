@@ -46,14 +46,20 @@ camera_connection_manager::camera_connection_manager(void) {
     camera_pid = "";
     // initialise the camera
     the_camera = nullptr;
+    // the camera is not yet initialised
+    is_SDK_initialiased = false;
     // the initial live-view image
     live_view_image = new cv::Mat(cv::Mat::zeros(480, 640, CV_8UC3));
+    // the initial live view in grayscale
+    live_view_image_gray = new cv::Mat(cv::Mat::zeros(480, 640, CV_8UC1));
 }
 
 // destructor
 camera_connection_manager::~camera_connection_manager(void) {
     // delete the live-view image
     delete live_view_image;
+    // deletethe grayscale image
+    delete live_view_image_gray;
 }
 
 /**
@@ -61,8 +67,10 @@ camera_connection_manager::~camera_connection_manager(void) {
  * @return bool : true if the initialisation was successful, otherwise false
  */
 bool camera_connection_manager::initialise_sdk(void) {
-    // set the error check
+    // set the current error check
     error_check = false;
+    // set the current error message
+    error_msg = "";
     // initialise the sdk
     is_SDK_initialiased = SCRSDK::Init();
     // ifthe initialisation failed
@@ -83,8 +91,36 @@ bool camera_connection_manager::initialise_sdk(void) {
  * still active.
  */
 bool camera_connection_manager::is_camera_usb_listed(void) {
-    // return the lsusb result for the camera pid
-    return test_camera_pid(camera_pid);
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // if the usb pid is not listed
+    if (!test_camera_pid(camera_pid)) {
+        // set the error check
+        error_check = false;
+        // set the error message
+        error_msg = "Failed to locate the camera PID in the USB listing.";
+    }
+    // return success
+    return true;
+}
+
+/**
+ * @brief is_camera_connected - performs a test to verify the camera connection
+ * @return bool : true if the camera is connected, false otherwise
+ */
+bool camera_connection_manager::is_camera_connected(void) {
+    // if the SDK is not initialised
+    if (!is_SDK_initialiased) return false;
+    // if the camera is a null pointer
+    if (the_camera == nullptr) return false;
+    // if the camera is not connected
+    if (!the_camera->is_connected()) return false;
+    // if the camera is not listed
+    if (!is_camera_usb_listed()) return false;
+    // otherwise success
+    return true;
 }
 
 /**
@@ -95,6 +131,11 @@ bool camera_connection_manager::is_camera_usb_listed(void) {
 void camera_connection_manager::release_sdk(void) {
     // if sdk initialised
     if (is_SDK_initialiased) {
+        // if the camera was connected
+        if (the_camera != nullptr && the_camera->is_connected()) {
+            // disconnect the camera
+            the_camera->disconnect();
+        }
         // ensure release
         SCRSDK::Release();
         // set the initialisation state
@@ -107,8 +148,10 @@ void camera_connection_manager::release_sdk(void) {
  * @return bool : true if successful, false otherwise
  */
 bool camera_connection_manager::enumerate_cameras(void) {
-    // set the error check
+    // set the current error check
     error_check = false;
+    // set the current error message
+    error_msg = "";
     // attempt to enumerate connecte cameras
     SCRSDK::CrError enum_status = SCRSDK::EnumCameraObjects(&camera_list);
     // if the enumeration failed
@@ -130,8 +173,10 @@ bool camera_connection_manager::enumerate_cameras(void) {
  * @pre this->enumerate_cameras() == true
  */
 bool camera_connection_manager::get_first_camera(void) {
-    // set the error check
+    // set the current error check
     error_check = false;
+    // set the current error message
+    error_msg = "";
     // get the number of connected cameras
     unsigned int num_cams = camera_list->GetCount();
     // for each enumera*the_camera->get_error_message()ted camera
@@ -164,9 +209,31 @@ bool camera_connection_manager::get_first_camera(void) {
 }
 
 /**
+ * @brief connect_selected_camera - connects the camera for imaging and data transfers.
+ * @return bool : true if successful, otherwise false
+ * @pre this->get_first_camera(void) && this->is_camera_usb_listed(void)
+ */
+bool camera_connection_manager::connect_selected_camera(void) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // connect the camera
+    if (!the_camera->connect(SCRSDK::CrSdkControlMode_Remote, SCRSDK::CrReconnecting_ON) ) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return false;
+    }
+    // return success
+    return true;
+}
+
+/**
  * @brief update_live_view_image - get the latest live-view image from the camera
  * @return bool : true is successful and false otherwise.
- * @pre this->get_first_camera(void) && this->is_camera_usb_listed(void)
+ * @pre this->connect_selected_camera(void)
  */
 bool camera_connection_manager::update_live_view_image(void) {
     // set the current error check
@@ -204,11 +271,30 @@ bool camera_connection_manager::update_live_view_image(void) {
     if (live_view_image->empty() || live_view_image->size() != decoded_img.size()) {
         // change the size and type to match
         live_view_image->create(decoded_img.size(), decoded_img.type());
+        // change the size
+        live_view_image_gray->create(decoded_img.size(), CV_8UC1);
     }
     // copy the image data to the local live-view image
     decoded_img.copyTo(*live_view_image);
+    // copy to grayscale
+    cv::cvtColor(decoded_img, *live_view_image_gray, cv::COLOR_BGR2GRAY);
     // return success
     return true;
+}
+
+// applies Variance of the Laplacian method to compute focus performance
+double camera_connection_manager::measure_focus_performance(void) {
+    // define the laplacian
+    cv::Mat laplacian;
+    // Calculate the Laplacian
+    cv::Laplacian(*live_view_image_gray, laplacian, CV_64F);
+    // Calculate the variance
+    cv::Scalar mean, stddev;
+    cv::meanStdDev(laplacian, mean, stddev);
+    // Variance is the square of the standard deviation
+    double variance = stddev[0] * stddev[0];
+    // return the variance focus measure
+    return variance;
 }
 
 /**

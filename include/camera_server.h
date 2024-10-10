@@ -37,6 +37,11 @@ public:
     bool connect_to_camera(void);
 
     /**
+     * @brief release_the_camera - releases only the camera resources and the Sony SDK.
+     */
+    void release_the_camera(void);
+
+    /**
      * @brief camera_snap_cb - the camera snap action callback method
      * @param goal : a pointer to the snap-action goal
      */
@@ -47,6 +52,13 @@ public:
      * @param goal : a pointer to the setting-action goal
      */
     void camera_setting_cb(const cgras_messages::CameraSettingGoalConstPtr & goal);
+
+    /**
+     * @brief refresh_live_view_image - requests a new live-view image from the camera and updates
+     * the local sensor_msgs/image.
+     * @return bool : true if successful and false otherwise.
+     */
+    bool refresh_live_view_image(void);
 
     /**
      * @brief publish_live_view - if a live-view image exists, publishes the latest live-view
@@ -80,5 +92,21 @@ private:
     image_transport::Publisher live_view_publisher;
     // the most recent live-view image
     sensor_msgs::ImagePtr the_live_view_image;
+    // the liveview timer event
+    ros::Timer liveview_timer;
+    // the camera reconnect timer event
+    ros::Timer reconnect_timer;
+
+    /**
+     * @brief liveview_timer_callback - the callback function for processing live-view image
+     * publishing.
+     */
+    void liveview_timer_callback(const ros::TimerEvent&);
+
+    /**
+     * @brief camera_reconnect_callback - the callback function that attempts a reconnection with
+     * the camera if the connectio nis lost.
+     */
+    void camera_reconnect_callback(const ros::TimerEvent&);
 
 };
