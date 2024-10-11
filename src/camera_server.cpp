@@ -114,7 +114,7 @@ bool camera_server::connect_to_camera(void) {
         return false;
     }
     // test the USB camera is showing up in the lsusb call
-    if (cam_man->is_camera_usb_listed()) {
+    if (!cam_man->is_camera_usb_listed()) {
         ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
         return false;
     }
@@ -195,7 +195,7 @@ bool camera_server::refresh_live_view_image(void) {
     // get a pointer to the camera manager's cv Mat image object
     cv::Mat * img = cam_man->get_live_view_image_ptr();
     // get the sensor msgs image
-    the_live_view_image = cv_bridge::CvImage(std_msgs::Header(), sensor_msgs::image_encodings::RGB8, *img).toImageMsg();
+    the_live_view_image = cv_bridge::CvImage(std_msgs::Header(), sensor_msgs::image_encodings::BGR8, *img).toImageMsg();
     // return success state
     return true;
 }
@@ -222,13 +222,17 @@ bool camera_server::publish_live_view(void) {
 void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
     // do basic test first
     if (!cam_man->is_camera_connected()) {
-        // stop the live-view again
-        liveview_timer.start();
-        // start the reconnect timer
-        reconnect_timer.stop();
+        // start the reconnect event
+        reconnect_timer.start();
+        // stop the live-view
+        liveview_timer.stop();
+        ROS_INFO("LIVE VIEW STOPPED!");
         return;
     }
-    // TODO: otherwise do live-view
+    // update the live-view image
+    refresh_live_view_image();
+    // publish the liveview
+    publish_live_view();
 }
 
 /**
@@ -237,7 +241,7 @@ void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
  */
 void camera_server::camera_reconnect_callback(const ros::TimerEvent & e) {
     // do basic test first
-    if (cam_man->is_camera_connected()) {
+    if (cam_man->is_camera_connected() && cam_man->is_camera_usb_listed()) {
         // stop the reconnect timer
         reconnect_timer.stop();
         // start the live-view again
@@ -248,9 +252,13 @@ void camera_server::camera_reconnect_callback(const ros::TimerEvent & e) {
     release_the_camera();
     // try to reconnect
     if (connect_to_camera()) {
+        ROS_INFO("Camera is connected");
         // stop the reconnect timer
         reconnect_timer.stop();
+        // wait a few seconds before liveview
+        ros::Duration(2.0).sleep();
         // start the live-view again
         liveview_timer.start();
+        ROS_INFO("LIVE VIEW STARTED!");
     }
 }

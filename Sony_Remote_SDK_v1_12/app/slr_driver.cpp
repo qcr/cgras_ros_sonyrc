@@ -97,10 +97,13 @@ bool camera_connection_manager::is_camera_usb_listed(void) {
     error_msg = "";
     // if the usb pid is not listed
     if (!test_camera_pid(camera_pid)) {
+        cli::tout << camera_pid << "\n";
         // set the error check
         error_check = false;
         // set the error message
         error_msg = "Failed to locate the camera PID in the USB listing.";
+        // return false
+        return false;
     }
     // return success
     return true;
@@ -117,8 +120,6 @@ bool camera_connection_manager::is_camera_connected(void) {
     if (the_camera == nullptr) return false;
     // if the camera is not connected
     if (!the_camera->is_connected()) return false;
-    // if the camera is not listed
-    if (!is_camera_usb_listed()) return false;
     // otherwise success
     return true;
 }
@@ -373,16 +374,17 @@ bool slr_driver::update_liveview_image(void) {
     err = SCRSDK::GetLiveViewImage(m_device_handle, liveview_data_block);
     // if the get image failed
     if (CR_FAILED(err)) {
-        // signal error
-        error_check = true;
         // if no frame update warning
         if (err == SCRSDK::CrWarning_Frame_NotUpdated) {
+            // not really an error, just a warning
             error_msg = "Get liveview frame did not update \n";
         }
         else if (err == SCRSDK::CrError_Memory_Insufficient) {
+            // signal error in this case
+            error_check = true;
             error_msg = "Get liveview memory was insufficient\n";
         }
-        return false;
+        return !error_check;
     }
     // all successful
     return true;
