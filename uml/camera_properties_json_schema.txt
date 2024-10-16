@@ -1,0 +1,31 @@
+@startjson
+{
+   "properties": {
+      "<property title 1>": {
+         "name": "<string>",
+         "writable": "<bool>",
+         "value": "<int>",
+         "value_readable": "<string>",
+         "possible_values": ["<int>", "...", "<int>"],
+         "possible_values_readable": ["<string>", "...", "<string>"]
+      },
+      "<property title 2>": {
+         "name": "<string>",
+         "writable": "<bool>",
+         "value": "<int>",
+         "value_readable": "<string>",
+         "possible_values": ["<int>", "...", "<int>"],
+         "possible_values_readable": ["<string>", "...", "<string>"]
+      },
+      "...": "...",
+      "<property title n>": {
+         "name": "<string>",
+         "writable": "<bool>",
+         "value": "<int>",
+         "value_readable": "<string>",
+         "possible_values": ["<int>", "...", "<int>"],
+         "possible_values_readable": ["<string>", "...", "<string>"]
+      }
+   }
+}
+@endjson

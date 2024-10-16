@@ -166,6 +166,21 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
     std::string goal_command = goal->command;
     // if the goal command is get
     if (goal_command == "get") {
+        // parse the json
+        json config_list = json::parse(goal->data);
+        // if the category is list
+        if (config_list.at(0).find("List") != config_list.at(0).end()) {
+            // TODO: return a list of camera setting commands
+
+        } else if(config_list.at(0).find("Property") != config_list.at(0).end()) {
+            // TODO: return the set of setting properties
+
+        } else {
+            // the error message
+            camera_setting_result.error = "Error: The goal for the get command was wrong.";
+            // send the result aborted
+            settings_server->setAborted(camera_setting_result);
+        }
 
     } else if (goal_command == "set") {
 
@@ -173,12 +188,76 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
 
     } else {
         // the error message
-        camera_setting_result.error = "Error: The " + goal_command + " command is wrong.";
+        camera_setting_result.error = "Error: The " + goal_command + " command was wrong.";
         // send the result aborted
         settings_server->setAborted(camera_setting_result);
     }
 
 }
+
+/*
+void received_setting(const cgras_messages::CameraSettingGoal::ConstPtr& goal)
+{
+    // take action for every command
+    // - reset the camera object
+    cgras_messages::CameraSettingFeedback action_state;
+    cgras_messages::CameraSettingResult result;
+    if (!use_camera_)
+    {
+        result.error = "The camera option is disabled";
+        action_server_setting_->setAborted(result);
+        return;
+    }
+    if (controller_ == nullptr)
+    {
+        result.error = "The camera node is in simulation mode";
+        action_server_setting_->setAborted(result);
+        return;
+    }
+    std::lock_guard<std::mutex> lock(camera_lock_);
+    try
+    {
+        if (!controller_->connectAttempt())
+        {
+            result.error = "The camera is disconnected";
+            action_server_setting_->setAborted(result);
+            return;
+        }
+        // GOAL: reset the camera
+        if (goal->command == "get")
+        {
+            std::vector<json> config_list = json::parse(goal->data).get_array();
+            std::map<std::string, std::string> config_dict = controller_->getConfigValues(config_list);
+            result.config = json::serialize(config_dict);
+            action_server_setting_->setSucceeded(result);
+        }
+        else if (goal->command == "set")
+        {
+            std::map<std::string, std::string> new_config = json::parse(goal->data).get_object();
+            _prev_config_ = controller_->setConfigValues(new_config);
+            result.config = json::serialize(_prev_config_);
+            action_server_setting_->setSucceeded(result);
+        }
+        else if (goal->command == "reset")
+        {
+            if (_prev_config_ != nullptr)
+            {
+                _prev_config_ = controller_->setConfigValues(*_prev_config_);
+            }
+            action_server_setting_->setSucceeded(result);
+        }
+    }
+    catch (std::exception& e)
+    {
+        result.error = e.what();
+        action_server_setting_->setAborted(result);
+    }
+    if (action_server_setting_->isActive())
+    {
+        action_server_setting_->setAborted(result);
+    }
+}
+*/
 
 /**
  * @brief refresh_live_view_image - requests a new live-view image from the camera and updates

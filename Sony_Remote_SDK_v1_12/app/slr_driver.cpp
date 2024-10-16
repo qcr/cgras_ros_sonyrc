@@ -1,6 +1,5 @@
 #include "slr_driver.h"
 
-
 /**
  * @brief test_camera_pid - executes the lsusb command and tests if a devices pid exists
  * @param pid : device pid
@@ -11,7 +10,7 @@ bool test_camera_pid(std::string pid) {
     char buffer[128];
     // the line-by-line result from libusb
     std::string result = "";
-    // open a console pie asa file
+    // open a console pipe as a file
     FILE * pipe = popen("lsusb", "r");
     // if the piep fails assume false
     if (!pipe) return false;
@@ -28,6 +27,17 @@ bool test_camera_pid(std::string pid) {
     }
     pclose(pipe);
     return false;
+}
+
+json propertyToJson(const Property& property) {
+    return {
+        {"name", property.name},
+        {"writable", property.writable},
+        {"value", property.value},
+        {"value_readable", property.value_readable},
+        {"possible_values", property.possible_values},
+        {"possible_values_readable", property.possible_values_readable}
+    };
 }
 
 /**
@@ -299,6 +309,41 @@ double camera_connection_manager::measure_focus_performance(void) {
 }
 
 /**
+ * @brief set_connection_state_callbacks - sets the callback functions that respond
+ * whenever the camera device diconnects and then reconnects.
+ * @param on_discon : The callback conveys diconnection state
+ * @param on_conn : the callback that conveys the reconnection state
+ */
+void camera_connection_manager::set_connection_state_callbacks(CallbackType on_discon, CallbackType on_conn) {
+    // if the camera has been created
+    if (the_camera != nullptr) {
+        // set the disconnection callback
+        the_camera->on_disconnected_callback(on_discon);
+        // set the reconnection callback
+        the_camera->on_reconnected_callback(on_conn);
+    }
+}
+
+/**
+ * @brief get_camera_properties_json - gets the camera properties as a JSON string
+ * dump.
+ * @return std::string - the properties JSON string dump
+ */
+std::string camera_connection_manager::get_camera_properties_json(void) {
+    // get the property map
+    PropertyMap * props = the_camera->get_selected_properties_as_json();
+    // define a json object
+    json j_ob;
+    // Populate the JSON object with the properties
+    for (const auto& [title, property] : (*props)) {
+        j_ob["properties"][title] = propertyToJson(property);
+    }
+    // return the JSON string
+    return j_ob.dump();
+}
+
+
+/**
  * @brief slr_driver - constructs the driver class
  */
 slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camera_info):
@@ -315,10 +360,20 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     liveview_data_block->SetSize(0);
     // initialise the liveview buffer
     liveview_buffer = nullptr;
+    // the camera did not just disconnect
+    did_disconnect = false;
+    // initialise the on-disconnect callback
+    on_disconnect_callback = nullptr;
+    // initialise the on reconnect callback
+    on_reconnect_callback = nullptr;
+    // initialise the available settings json
+    available_settings = new PropertyMap();
 }
 
 // destructor
 slr_driver::~slr_driver(void) {
+    // delete the json property converter
+    delete available_settings;
     // delete the liveview data block
     delete liveview_data_block;
     // if the liveview buffer is not null
@@ -437,6 +492,55 @@ bool slr_driver::disconnect() {
     return true;
 }
 
+/**
+ * @brief get_selected_properties_as_json - returns a property list of selected properties
+ * according to the JSON schema at (./uml/camera_properties_json_schema.png), and for the
+ * properties:
+ *  Shutter Speed
+ *  ISO
+ *  F-Number
+ *  Exposure (Compensation)
+ *  Aspect Ratio
+ *  White Balance (Mode)
+ *  Color Temperature
+ *  Image Quality
+ *  Image Size
+ *  Exp Program
+ *  Focus Mode
+ *
+ * @return std::string : the JSON properties list
+ */
+PropertyMap * slr_driver::get_selected_properties_as_json(void) {
+    // clear the JSON map
+    available_settings->clear();
+    // load the properties
+    load_properties();
+    // create a shutter speed property and set name
+    (*available_settings)["shutter_speed"].name = "Shutter Speed";
+    (*available_settings)["shutter_speed"].writable = m_prop.shutter_speed.writable;
+    (*available_settings)["shutter_speed"].value = m_prop.shutter_speed.current;
+    // get iterator
+    std::vector<std::uint32_t>::iterator it = m_prop.shutter_speed.possible.begin();
+    for (;it != m_prop.shutter_speed.possible.end(); it++) {
+        (*available_settings)["shutter_speed"].possible_values.push_back(*it);
+        std::string read_val = cli::format_shutter_speed((std::uint32_t)*it);
+        (*available_settings)["shutter_speed"].possible_values_readable.push_back(read_val);
+    }
+
+    return available_settings;
+}
+
+void slr_driver::OnConnected(SCRSDK::DeviceConnectionVersioin version)
+{
+    m_connected.store(true);
+    // call the reconnect callback if not null
+    if (did_disconnect && on_reconnect_callback != nullptr) on_reconnect_callback();
+    // reset the did disconnect variable
+    did_disconnect = false;
+    cli::text id(this->get_id());
+    cli::tout << "Connected to " << m_info->GetModel() << " (" << id.data() << ")\n";
+}
+
 void slr_driver::OnDisconnected(CrInt32u error) {
     cli::tout << "Camera disconnected \n";
     // update the device connection state
@@ -449,6 +553,104 @@ void slr_driver::OnDisconnected(CrInt32u error) {
         (SCRSDK::CrSdkControlMode_ContentsTransfer == m_modeSDK)) {
         error_check = true;
         error_msg = "Camera failed to disconnect \n";
+    }
+}
+
+void slr_driver::OnWarning(CrInt32u warning) {
+    cli::text id(this->get_id());
+    if (SCRSDK::CrWarning_Connect_Reconnecting == warning) {
+        // set the did disconnect variable
+        did_disconnect = true;
+        // call the on disconnect callback
+        if (on_disconnect_callback != nullptr) on_disconnect_callback();
+        cli::tout << "Device Disconnected. Reconnecting... " << m_info->GetModel() << " (" << id.data() << ")\n";
+        return;
+    }
+    switch (warning) {
+        case SCRSDK::CrWarning_ContentsTransferMode_Invalid:
+        case SCRSDK::CrWarning_ContentsTransferMode_DeviceBusy:
+        case SCRSDK::CrWarning_ContentsTransferMode_StatusError:
+            cli::tout << "\nThe camera is in a condition where it cannot transfer content.\n\n";
+            cli::tout << "Please input '0' to return to the TOP-MENU and connect again.\n";
+            break;
+        case SCRSDK::CrWarning_ContentsTransferMode_CanceledFromCamera:
+            cli::tout << "\nContent transfer mode canceled.\n";
+            cli::tout << "If you want to continue content transfer, input '0' to return to the TOP-MENU and connect again.\n\n";
+            break;
+        case SCRSDK::CrWarning_CameraSettings_Read_Result_OK:
+            cli::tout << "\nConfiguration file read successfully.\n\n";
+            break;
+        case SCRSDK::CrWarning_CameraSettings_Read_Result_NG:
+            cli::tout << "\nFailed to load configuration file\n\n";
+            break;
+        case SCRSDK::CrWarning_CameraSettings_Save_Result_NG:
+            cli::tout << "\nConfiguration file save request failed.\n\n";
+            break;
+        case SCRSDK::CrWarning_RequestDisplayStringList_Success:
+            cli::tout << "\nRequest for DisplayStringList  successfully\n\n";
+            break;
+        case SCRSDK::CrWarning_RequestDisplayStringList_Error:
+            cli::tout << "\nFailed to Request for DisplayStringList\n\n";
+            break;
+        case SCRSDK::CrWarning_CustomWBCapture_Result_OK:
+            cli::tout << "\nCustom WB capture successful.\n\n";
+            break;
+        case SCRSDK::CrWarning_CustomWBCapture_Result_Invalid:
+        case SCRSDK::CrWarning_CustomWBCapture_Result_NG:
+            cli::tout << "\nCustom WB capture failure.\n\n";
+            break;
+        case SCRSDK::CrWarning_FocusPosition_Result_Invalid:
+            cli::tout << "\nFocus Position Result Invalid.\n\n";
+            break;
+        case SCRSDK::CrWarning_FocusPosition_Result_OK:
+            cli::tout << "\nFocus Position Result OK.\n\n";
+            break;
+        case SCRSDK::CrWarning_FocusPosition_Result_NG:
+            cli::tout << "\nFocus Position Result NG.\n\n";
+            break;
+        case SCRSDK::CrWarning_ControlMonitoring_Result_Start_Failed:
+            cli::tout << "\nMonitoring Start Failed.\n\n";
+            break;
+        case SCRSDK::CrWarning_ControlMonitoring_Result_Stop_Failed:
+            cli::tout << "\nMonitoring Stop Failed.\n\n";
+            break;
+        case SCRSDK::CrWarning_ControlMonitoring_Result_Invalid:
+        case SCRSDK::CrWarning_ControlMonitoring_Result_SystemError:
+        case SCRSDK::CrWarning_ControlMonitoring_Result_MaximumNumberSimultaneousDeliveries:
+        case SCRSDK::CrWarning_ControlMonitoring_Result_ExclusiveError:
+        case SCRSDK::CrWarning_ControlMonitoring_Result_AlreadyStartedInDifferentType:
+        case SCRSDK::CrWarning_ControlMonitoring_Result_MonitoringStopped:
+        case SCRSDK::CrWarning_ControlMonitoring_Result_InvalidParameter:
+            cli::tout << "\nMonitoring Result NG.\n\n"; cli::tout << warning;
+            break;
+        case SCRSDK::CrWarning_ControlMonitoring_LostReceiving:
+            cli::tout << "\nMonitoring Lost Receiving.\n\n";
+            break;
+        case SCRSDK::CrWarning_RequestZoomAndFocusPreset_Result_Success:
+            cli::tout << "\nRequest for ZoomAndFocusPreset successfully\n\n";
+            break;
+        case SCRSDK::CrWarning_RequestZoomAndFocusPreset_Result_DeviceBusy:
+        case SCRSDK::CrWarning_RequestZoomAndFocusPreset_Result_Error:
+            cli::tout << "\nFailed to Request for ZoomAndFocusPreset\n\n";
+            break;
+        case SCRSDK::CrWarning_Format_Failed:
+            m_media_formatComplete = true;
+            cli::tout << std::endl << "Format failed \n\n";
+            break;
+        case SCRSDK::CrWarning_Format_Invalid:
+            m_media_formatComplete = true;
+            cli::tout << std::endl << "Format invalid \n\n";
+            break;
+        case SCRSDK::CrWarning_Format_Complete:
+            m_media_formatComplete = true;
+            cli::tout << std::endl << "Format completed \n\n";
+            break;
+        case SCRSDK::CrWarning_Format_Canceled:
+            m_media_formatComplete = true;
+            cli::tout << std::endl << "Format canceled \n\n";
+            break;
+        default:
+            return;
     }
 }
 

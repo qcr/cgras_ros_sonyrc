@@ -1,0 +1,10 @@
+use_camera: True
+cgras_home: "/home/qcr/cgras_data"
+ram_path: "/home/qcr/cgras_data"
+snap_topic: "/cgras/camera/snap"
+setting_topic: "/cgras/camera/setting"
+liveview_topic: "/cgras/camera/liveview"
+liveview_frame_rate: 15.0
+camera_reconnect_rate: 0.5 # The Hz rate for attempting camera reconnect ina catastrophic disconnect
+
+# camera configuration parameters

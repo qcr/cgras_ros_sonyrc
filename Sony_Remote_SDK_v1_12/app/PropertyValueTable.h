@@ -56,7 +56,7 @@ struct PropertyValueTable
     PropertyValueEntry<std::uint8_t> camera_setting_save_read_state;
     PropertyValueEntry<std::uint8_t> camera_setting_save_operation;
     PropertyValueEntry<std::uint8_t> camera_setting_read_operation;
-    PropertyValueEntry<std::uint8_t>  camera_setting_reset_enable_status;
+    PropertyValueEntry<std::uint8_t> camera_setting_reset_enable_status;
     PropertyValueEntry<std::uint8_t> gain_base_sensitivity;
     PropertyValueEntry<std::uint8_t> gain_base_iso_sensitivity;
     PropertyValueEntry<std::uint8_t>  monitor_lut_setting;

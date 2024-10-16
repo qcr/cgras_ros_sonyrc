@@ -10,8 +10,11 @@
 #include <actionlib/server/simple_action_server.h>
 #include <cgras_messages/SnapAction.h>
 #include <cgras_messages/CameraSettingAction.h>
+#include <nlohmann/json.hpp>
 #include "slr_driver.h"
 
+
+using json = nlohmann::json;
 
 // redefine some of the action server types
 typedef actionlib::SimpleActionServer<cgras_messages::SnapAction> camera_snap_action;
@@ -50,6 +53,17 @@ public:
     /**
      * @brief camera_setting_cb - The camers setting cation callback method
      * @param goal : a pointer to the setting-action goal
+     * @startuml
+     * participant Client      as Foo
+     * participant "Setting Action Server" as Foo1
+     * participant "Camera Driver" as Foo2
+     * entity    "Sony Camera"     as Foo3
+     * Foo ->> Foo1 : Send goal("{"List": "Settings"}")
+     * Foo1 ->> Foo2 : get_available_settings()
+     * Foo2 <<->> Foo3 : load_properties()
+     * Foo1 <<- Foo2 : Return std::map<std::string, std::string>
+     * Foo <<- Foo1 : Send result("{"Settings": {...}}")
+     * @enduml
      */
     void camera_setting_cb(const cgras_messages::CameraSettingGoalConstPtr & goal);
 

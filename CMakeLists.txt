@@ -28,6 +28,8 @@ find_package(catkin REQUIRED COMPONENTS
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
 find_package(OpenCV 4 REQUIRED)
+# Find the nlohmann/json library
+find_package(nlohmann_json REQUIRED)
 #find_package(PkgConfig REQUIRED)
 #    pkg_check_modules(libusb REQUIRED libusb)
 
@@ -140,6 +142,7 @@ include_directories(
   ${CMAKE_CURRENT_SOURCE_DIR}/Sony_Remote_SDK_v1_12/app
   ${catkin_INCLUDE_DIRS}
   ${OpenCV_INCLUDE_DIRS}
+  ${nlohmann_json_INCLUDE_DIRS}
 )
 
 ## Declare a C++ library
@@ -205,6 +208,7 @@ target_link_libraries(${cgras_ros_sonyrc_node}
     PRIVATE
         ${camera_remote}
     ${catkin_LIBRARIES}
+    ${nlohmann_json_LIBRARIES}
     # ${libusb_LIBRARIES}
 )
 

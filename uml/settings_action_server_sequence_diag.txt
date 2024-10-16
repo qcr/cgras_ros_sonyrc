@@ -1,0 +1,11 @@
+@startuml
+participant Client      as Foo
+participant "Setting Action Server" as Foo1
+participant "Camera Driver" as Foo2
+entity    "Sony Camera"     as Foo3
+Foo ->> Foo1 : Send goal("{"List": "Settings"}") 
+Foo1 ->> Foo2 : get_available_settings()
+Foo2 <<->> Foo3 : load_properties()
+Foo1 <<- Foo2 : Return std::map<std::string, std::string>
+Foo <<- Foo1 : Send result("{"properties": {...}}")
+@enduml

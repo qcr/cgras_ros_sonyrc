@@ -4662,7 +4662,7 @@ void CameraDevice::OnError(CrInt32u error)
 void CameraDevice::load_properties(CrInt32u num, CrInt32u* codes)
 {
     std::int32_t nprop = 0;
-    SDK::CrDeviceProperty* prop_list = nullptr;
+    SDK::CrDeviceProperty * prop_list = nullptr;
 
     m_prop.media_slot1_quick_format_enable_status.writable = -1;
     m_prop.media_slot2_quick_format_enable_status.writable = -1;

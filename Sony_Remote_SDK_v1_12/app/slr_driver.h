@@ -8,10 +8,33 @@
 #include <cstdlib>
 #include <vector>
 #include <opencv2/opencv.hpp>
+#include <nlohmann/json.hpp>
 #include "CRSDK/CameraRemote_SDK.h"
 #include "CameraDevice.h"
 #include "ConnectionInfo.h"
 #include "Text.h"
+
+using json = nlohmann::json;
+
+// A struct to represent each camera property
+struct Property {
+    std::string name;
+    bool writable;
+    uint32_t value;
+    std::string value_readable;
+    std::vector<uint32_t> possible_values;
+    std::vector<std::string> possible_values_readable;
+
+    Property(void) {
+        name = "";
+        writable = false;
+        value = 0;
+        value_readable = "";
+    }
+};
+
+// Function to convert Property struct to json
+json propertyToJson(const Property& property);
 
 /**
  * @brief test_camera_pid - executes the lsusb command and tests if a devices pid exists
@@ -19,6 +42,11 @@
  * @return bool : true if the device pid is active, otherwise false
  */
 bool test_camera_pid(std::string pid);
+
+// Define the callback function type
+typedef void (*CallbackType)(void);
+// define the properties map
+typedef std::map<std::string, Property> PropertyMap;
 
 /**
  * @brief The slr_driver class - provides an object wrapper for the Sony Remote Camera SDK and exposes
@@ -30,6 +58,7 @@ bool test_camera_pid(std::string pid);
 class slr_driver : public cli::CameraDevice {
 
 public:
+
     /**
      * @brief slr_driver - constructs the driver class of camera device
      *
@@ -82,6 +111,40 @@ public:
      */
     SCRSDK::CrImageDataBlock * get_image_data_block_ptr(void) { return liveview_data_block; }
 
+    /**
+     * @brief get_selected_properties_as_json - returns a property list of selected properties
+     * according to the JSON schema at (./uml/camera_properties_json_schema.png), and for the
+     * properties:
+     *  Shutter Speed
+     *  ISO
+     *  F-Number
+     *  Exposure (Compensation)
+     *  Aspect Ratio
+     *  White Balance (Mode)
+     *  Color Temperature
+     *  Image Quality
+     *  Image Size
+     *  Exp Program
+     *  Focus Mode
+     *
+     * @return PropertyMap : the property map
+     */
+    PropertyMap * get_selected_properties_as_json(void);
+
+    /**
+     * @brief on_disconnected_callback - set the callback function that executes whenever
+     * the camera becomes disconnected.
+     * @param cb : the callback function of type CallbackType
+     */
+    void on_disconnected_callback(CallbackType cb) { on_disconnect_callback = cb; }
+
+    /**
+     * @brief on_reconnected_callback - set the callback function that executes whenever
+     * the camera becomes reconnected.
+     * @param cb : the callback function of type CallbackType
+     */
+    void on_reconnected_callback(CallbackType cb) { on_reconnect_callback = cb; }
+
     //////// functions overridden from cli::CameraDevice //////////
 
     // Try to connect to the device
@@ -90,7 +153,11 @@ public:
     // Disconnect from the device
     bool disconnect();
 
-    void OnDisconnected(CrInt32u error) override;
+    void OnConnected(SCRSDK::DeviceConnectionVersioin version);
+
+    void OnDisconnected(CrInt32u error);
+
+    void OnWarning(CrInt32u warning);
 
 private:
     // the error check
@@ -103,6 +170,14 @@ private:
     SCRSDK::CrImageDataBlock * liveview_data_block;
     // the liveview image buffer
     CrInt8u * liveview_buffer;
+    // did the camera just disconnect
+    bool did_disconnect;
+    // the on diconnect callback
+    CallbackType on_disconnect_callback;
+    // the on reconnect callback
+    CallbackType on_reconnect_callback;
+    // the available settings JSON string
+    PropertyMap * available_settings;
 
 };
 
@@ -206,6 +281,20 @@ public:
      */
     bool update_live_view_image(void);
 
+    /**
+     * @brief set_connection_state_callbacks - sets the callback functions that respond
+     * whenever the camera device diconnects and then reconnects.
+     * @param on_discon : The callback conveys diconnection state
+     * @param on_conn : the callback that conveys the reconnection state
+     */
+    void set_connection_state_callbacks(CallbackType on_discon, CallbackType on_conn);
+
+    /**
+     * @brief get_camera_properties_json - gets the camera properties as a JSON string
+     * dump.
+     * @return std::string - the properties JSON string dump
+     */
+    std::string get_camera_properties_json(void);
 
 
 private:
