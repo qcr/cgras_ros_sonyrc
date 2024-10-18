@@ -3,6 +3,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <stdio.h>
+#include <algorithm>
 #include <string>
 #include <iomanip>
 #include <cstdlib>
@@ -24,14 +25,27 @@ struct Property {
     std::string value_readable;
     std::vector<uint32_t> possible_values;
     std::vector<std::string> possible_values_readable;
+    uint32_t step;
 
     Property(void) {
         name = "";
         writable = false;
         value = 0;
         value_readable = "";
+        step = 0;
     }
 };
+
+template <typename T>
+void copyPropertyValueEntryToProperty(Property& prop, const cli::PropertyValueEntry<T>& entry, cli::text (*callback)(T)) {
+    prop.writable = entry.writable;
+    prop.value = static_cast<std::uint32_t>(entry.current);
+    prop.value_readable = (std::string)callback(entry.current);
+    for (const auto& value : entry.possible) {
+        prop.possible_values.push_back(static_cast<std::uint32_t>(value));
+        prop.possible_values_readable.push_back((std::string)callback(value));
+    }
+}
 
 // Function to convert Property struct to json
 json propertyToJson(const Property& property);
@@ -46,7 +60,8 @@ bool test_camera_pid(std::string pid);
 // Define the callback function type
 typedef void (*CallbackType)(void);
 // define the properties map
-typedef std::map<std::string, Property> PropertyMap;
+typedef std::map<std::string, Property> JSONPropertyMap;
+typedef std::map<SCRSDK::CrDevicePropertyCode, Property> PropertyMap;
 
 /**
  * @brief The slr_driver class - provides an object wrapper for the Sony Remote Camera SDK and exposes
@@ -127,9 +142,9 @@ public:
      *  Exp Program
      *  Focus Mode
      *
-     * @return PropertyMap : the property map
+     * @return JSONPropertyMap : the property map
      */
-    PropertyMap * get_selected_properties_as_json(void);
+    JSONPropertyMap * get_selected_properties_as_json(void);
 
     /**
      * @brief on_disconnected_callback - set the callback function that executes whenever
@@ -177,8 +192,11 @@ private:
     // the on reconnect callback
     CallbackType on_reconnect_callback;
     // the available settings JSON string
-    PropertyMap * available_settings;
-
+    JSONPropertyMap * available_settings;
+    // the property map
+    std::map<SCRSDK::CrDevicePropertyCode, std::string> enumMap;
+    // make the property code map
+    void make_property_code_mapping(void);
 };
 
 // define a shared pointer type for the camera device object
@@ -319,6 +337,9 @@ private:
     // applies Variance of the Laplacian method to compute focus performance
     double measure_focus_performance(void);
 };
+
+
+
 
 
 

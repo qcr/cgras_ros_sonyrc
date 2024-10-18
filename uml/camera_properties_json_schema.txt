@@ -5,6 +5,7 @@
          "name": "<string>",
          "writable": "<bool>",
          "value": "<int>",
+         "step": "<int>",
          "value_readable": "<string>",
          "possible_values": ["<int>", "...", "<int>"],
          "possible_values_readable": ["<string>", "...", "<string>"]
@@ -13,6 +14,7 @@
          "name": "<string>",
          "writable": "<bool>",
          "value": "<int>",
+         "step": "<int>",
          "value_readable": "<string>",
          "possible_values": ["<int>", "...", "<int>"],
          "possible_values_readable": ["<string>", "...", "<string>"]
@@ -22,6 +24,7 @@
          "name": "<string>",
          "writable": "<bool>",
          "value": "<int>",
+         "step": "<int>",
          "value_readable": "<string>",
          "possible_values": ["<int>", "...", "<int>"],
          "possible_values_readable": ["<string>", "...", "<string>"]

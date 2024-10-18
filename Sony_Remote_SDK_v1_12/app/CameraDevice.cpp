@@ -4694,6 +4694,12 @@ void CameraDevice::load_properties(CrInt32u num, CrInt32u* codes)
                 m_prop.sdk_mode.current = static_cast<std::uint32_t>(prop.GetCurrentValue());
                 m_modeSDK = (SDK::CrSdkControlMode)m_prop.sdk_mode.current;
                 break;
+            case SDK::CrDeviceProperty_Colortemp:
+                nval = prop.GetValueSize() / sizeof(std::uint16_t);
+
+            case SDK::CrDeviceProperty_ColortempStep:
+                nval = prop.GetValueSize() / sizeof(std::uint16_t);
+
             case SDK::CrDevicePropertyCode::CrDeviceProperty_FNumber:
                 nval = prop.GetValueSize() / sizeof(std::uint16_t);
                 m_prop.f_number.writable = prop.IsSetEnableCurrentValue();

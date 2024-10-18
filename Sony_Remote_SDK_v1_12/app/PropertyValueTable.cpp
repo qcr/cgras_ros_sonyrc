@@ -2930,4 +2930,11 @@ text format_camera_dial_function(std::uint32_t camera_dial_function)
     return ts.str();
 }
 
+text format_generic_int8(std::int8_t val) {
+    text_stringstream ts;
+    ts << val;
+    return ts.str();
+
+}
+
 } // namespace cli

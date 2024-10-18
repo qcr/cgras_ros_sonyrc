@@ -104,6 +104,7 @@ struct PropertyValueTable
     PropertyValueEntry<std::uint32_t> camera_button_function_multi;
     PropertyValueEntry<std::uint32_t> camera_dial_function;
     PropertyValueEntry<std::uint16_t> camera_button_function_status;
+    //PropertyValueEntry<std::uint16_t> color_temperature;
 };
 
 std::vector<std::uint16_t> parse_f_number(unsigned char const* buf, std::uint32_t nval);
@@ -225,6 +226,7 @@ text format_monitoring_is_delivery(std::uint8_t sts);
 text format_camera_button_function_status(std::uint8_t status);
 text format_camera_button_function(std::uint32_t camera_button_function);
 text format_camera_dial_function(std::uint32_t camera_dial_function);
+text format_generic_int8(std::int8_t val);
 
 } // namespace cli
 

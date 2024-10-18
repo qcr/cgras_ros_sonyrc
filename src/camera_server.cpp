@@ -170,10 +170,10 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
         json config_list = json::parse(goal->data);
         // if the category is list
         if (config_list.at(0).find("List") != config_list.at(0).end()) {
-            // TODO: return a list of camera setting commands
-
+            // return a list of camera setting commands
+            camera_setting_result.config = cam_man->get_camera_properties_json();
         } else if(config_list.at(0).find("Property") != config_list.at(0).end()) {
-            // TODO: return the set of setting properties
+            // TODO: return the particular property values
 
         } else {
             // the error message
