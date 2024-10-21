@@ -29,6 +29,36 @@ bool test_camera_pid(std::string pid) {
     return false;
 }
 
+cli::text format_aspect_ratio(uint16_t val) {
+    switch(val) {
+        case SCRSDK::CrAspectRatio_3_2: return "3:2";
+        case SCRSDK::CrAspectRatio_16_9: return "16:9";
+        case SCRSDK::CrAspectRatio_4_3: return "4:3";
+        case SCRSDK::CrAspectRatio_1_1: return "1:1";
+    }
+    return "";
+}
+
+cli::text format_still_image_quality(uint16_t val) {
+    switch(val) {
+        case SCRSDK::CrImageQuality_Light: return "Light";
+        case SCRSDK::CrImageQuality_Standard: return "Standard";
+        case SCRSDK::CrImageQuality_Fine: return "Fine";
+        case SCRSDK::CrImageQuality_ExFine: return "Extra Fine";
+    }
+    return "";
+}
+
+cli::text format_image_size(uint16_t val) {
+    switch(val) {
+    case SCRSDK::CrImageSize_L: return "Large";
+    case SCRSDK::CrImageSize_M: return "Medium";
+    case SCRSDK::CrImageSize_S: return "Small";
+    case SCRSDK::CrImageSize_VGA: return "VGA";
+    }
+    return "";
+}
+
 json propertyToJson(const Property& property) {
     return {
         {"name", property.name},
@@ -38,6 +68,22 @@ json propertyToJson(const Property& property) {
         {"possible_values", property.possible_values},
         {"possible_values_readable", property.possible_values_readable}
     };
+}
+
+/**
+ * @brief string_to_key - converts property readable names to key strings.
+ * @param input : the readable property name
+ * @return
+ */
+std::string string_to_key(const std::string& input) {
+    // make a copy of the string
+    std::string output = input;
+    // set every space to underscore
+    std::replace(output.begin(), output.end(), ' ', '_');
+    // set to lower case
+    std::transform(output.begin(), output.end(), output.begin(), ::tolower);
+    // return the result
+    return output;
 }
 
 /**
@@ -450,6 +496,7 @@ bool slr_driver::update_liveview_image(void) {
 bool slr_driver::connect(SCRSDK::CrSdkControlMode openMode, SCRSDK::CrReconnectingSet reconnect) {
     // initialise the error check
     error_check = false;
+    error_msg = "";
     // a generic user
     const char* inputId = "admin";
     m_spontaneous_disconnection = false;
@@ -479,6 +526,7 @@ bool slr_driver::connect(SCRSDK::CrSdkControlMode openMode, SCRSDK::CrReconnecti
 bool slr_driver::disconnect() {
     // initialise the error check
     error_check = false;
+    error_msg = "";
     // m_fingerprint.clear();  // Use as needed
     // m_userPassword.clear(); // Use as needed
     m_spontaneous_disconnection = true;
@@ -495,80 +543,232 @@ bool slr_driver::disconnect() {
 }
 
 /**
+ * @brief load_properties_min - loads a cut-down set fo properties
+ * @return bool : true if the properties were loaded successfully, false otherwise
+ */
+bool slr_driver::load_properties_min(void) {
+    // initialise the error check
+    error_check = false;
+    error_msg = "";
+    // the number of properties loaded
+    int32_t nprop = 0;
+    // the porperty list raw
+    SCRSDK::CrDeviceProperty * prop_list = nullptr;
+    // get the properties
+    SCRSDK::CrError status = SCRSDK::GetDeviceProperties(m_device_handle, &prop_list, &nprop);
+    // ifthe property load failed
+    if (CR_FAILED(status)) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: Failed to get device properties.\n";
+        return false;
+    }
+
+    if (prop_list) {
+        // for each property in the list
+        for (int32_t i = 0; i < nprop; i++) {
+            // get the property
+            auto prop = prop_list[i];
+            // get the code
+            uint32_t code = prop.GetCode();
+            // get the property name
+            std::string prop_name = enumMap[code];
+            // get the key version
+            std::string prop_key = string_to_key(prop_name);
+            // select based on property code
+            switch (code) {
+                case SCRSDK::CrDeviceProperty_FNumber: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint16_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint16_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_f_number);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_ShutterSpeed: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint32_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint32_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_shutter_speed);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_ExtendedShutterSpeed: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint64_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint64_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint64_t>((*available_settings)[prop_key], prop_e, cli::format_extended_shutter_speed);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_WhiteBalance: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint16_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint16_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_white_balance);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_WhiteBalanceTint: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<int8_t> prop_e;
+                    // set the property entry
+                    set_property_entry<int8_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<int8_t>((*available_settings)[prop_key], prop_e, format_generic<int8_t>);
+                    (*available_settings)[prop_key].step = (uint32_t)(*available_settings)[prop_key].possible_values.back();
+                    // break the case
+                    break;
+                }
+
+                case SCRSDK::CrDeviceProperty_IsoSensitivity: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint32_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint32_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_iso_sensitivity);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_ExposureProgramMode: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint32_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint32_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_exposure_program_mode);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_FocusMode: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint16_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint16_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_focus_mode);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_FocusArea: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint16_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint16_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_focus_area);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_AspectRatio: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint16_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint16_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_aspect_ratio);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_Colortemp: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint16_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint16_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_generic<uint16_t>);
+                    (*available_settings)[prop_key].step = (uint32_t)(*available_settings)[prop_key].possible_values.back();
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_StillImageQuality: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint16_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint16_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_still_image_quality);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_ImageSize: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<uint16_t> prop_e;
+                    // set the property entry
+                    set_property_entry<uint16_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_image_size);
+                    // break the case
+                    break;
+                }
+                default:
+                    break;
+            }
+        }
+    }
+    // was successful
+    return true;
+}
+
+/**
  * @brief get_selected_properties_as_json - returns a property list of selected properties
  * according to the JSON schema at (./uml/camera_properties_json_schema.png), and for the
  * properties:
- *  Shutter Speed
- *  ISO
- *  F-Number
+ *      Shutter Speed
+ *      ISO
+ *      F-Number
  *  Exposure (Compensation)
- *  Aspect Ratio
- *  White Balance (Mode)
- *  Color Temperature
- *  Image Quality
- *  Image Size
- *  Exp Program
- *  Focus Mode
+ *      Aspect Ratio
+ *      White Balance (Mode)
+ *      Color Temperature
+ *      Image Quality
+ *      Image Size
+ *      Exp Program
+ *      Focus Mode
  *
  * @return std::string : the JSON properties list
  */
 JSONPropertyMap * slr_driver::get_selected_properties_as_json(void) {
     // clear the JSON map
     available_settings->clear();
-    // load the properties
-    load_properties();
-    // create an Aperture property and set name
-    (*available_settings)["f_number"].name = "Aperture";
-    (*available_settings)["f_number"].step = 0;
-    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)["f_number"], m_prop.f_number, cli::format_f_number);
-
-    // create a shutter speed property and set name
-    (*available_settings)["shutter_speed"].name = "Shutter Speed";
-    (*available_settings)["shutter_speed"].step = 0;
-    copyPropertyValueEntryToProperty<uint32_t>((*available_settings)["shutter_speed"], m_prop.shutter_speed, cli::format_shutter_speed);
-
-    // create an extended shutter speed property and set name
-    (*available_settings)["ext_shutter_speed"].name = "Extended Shutter Speed";
-    (*available_settings)["ext_shutter_speed"].step = 0;
-    copyPropertyValueEntryToProperty<uint64_t>((*available_settings)["ext_shutter_speed"], m_prop.extended_shutter_speed, cli::format_extended_shutter_speed);
-
-    // create an Exposure Program property and set name
-    (*available_settings)["exposure_program"].name = "Exposure Program";
-    (*available_settings)["exposure_program"].step = 0;
-    copyPropertyValueEntryToProperty<uint32_t>((*available_settings)["exposure_program"], m_prop.exposure_program_mode, cli::format_exposure_program_mode);
-
-    // create a White Balance property and set name
-    (*available_settings)["white_balance"].name = "White Balance";
-    (*available_settings)["white_balance"].step = 0;
-    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)["white_balance"], m_prop.white_balance, cli::format_white_balance);
-
-    // create a White Balance Tint property and set name
-    (*available_settings)["white_balance_tint"].name = "White Balance Tint";
-    (*available_settings)["white_balance_tint"].step = m_prop.white_balance_tint_step.current;
-    copyPropertyValueEntryToProperty<int8_t>((*available_settings)["white_balance_tint"], m_prop.white_balance_tint, cli::format_generic_int8);
-
-    // create an ISO property and set name
-    (*available_settings)["iso"].name = "ISO";
-    (*available_settings)["iso"].step = 0;
-    copyPropertyValueEntryToProperty<uint32_t>((*available_settings)["iso"], m_prop.iso_sensitivity, cli::format_iso_sensitivity);
-
-    // create an ISO current property and set name
-    (*available_settings)["iso_current"].name = "ISO (Current)";
-    (*available_settings)["iso_current"].step = 0;
-    (*available_settings)["iso_current"].writable = m_prop.iso_current_sensitivity.writable;
-    (*available_settings)["iso_current"].value = m_prop.iso_current_sensitivity.current;
-
-
-    // create a Gain Control setting property and set name
-    (*available_settings)["gain_control"].name = "Gain Control Setting";
-    (*available_settings)["gain_control"].step = 0;
-    copyPropertyValueEntryToProperty<uint8_t>((*available_settings)["gain_control"], m_prop.gain_control_setting, cli::format_gain_control_setting);
-
-    // create a Gain Base ISO property and set name
-    (*available_settings)["gain_base_iso"].name = "Gain Base ISO";
-    (*available_settings)["gain_base_iso"].step = 0;
-    copyPropertyValueEntryToProperty<uint8_t>((*available_settings)["gain_base_iso"], m_prop.gain_base_iso_sensitivity, cli::format_gain_base_iso_sensitivity);
-
+    // load the required properties
+    load_properties_min();
+    // return a pointer to the avialable settings
     return available_settings;
 }
 
@@ -699,22 +899,22 @@ void slr_driver::OnWarning(CrInt32u warning) {
 // make the property code map
 void slr_driver::make_property_code_mapping(void) {
     // setup the code to name mapping
-    std::map<SCRSDK::CrDevicePropertyCode, std::string> tmp_enumMap = {
+    std::map<uint32_t, std::string> tmp_enumMap = {
         {SCRSDK::CrDeviceProperty_Undefined, "Undefined"},
         {SCRSDK::CrDeviceProperty_S1, "S1"},
         {SCRSDK::CrDeviceProperty_AEL, "AEL"},
         {SCRSDK::CrDeviceProperty_FEL, "FEL"},
         {SCRSDK::CrDeviceProperty_Reserved1, "Reserved 1"},
         {SCRSDK::CrDeviceProperty_AWBL, "AWBL"},
-        {SCRSDK::CrDeviceProperty_FNumber, "Aperture"},
+        {SCRSDK::CrDeviceProperty_FNumber, "F Number"},
         {SCRSDK::CrDeviceProperty_ExposureBiasCompensation, "Exposure Bias Compensation"},
         {SCRSDK::CrDeviceProperty_FlashCompensation, "Flash Compensation"},
         {SCRSDK::CrDeviceProperty_ShutterSpeed, "Shutter Speed"},
         {SCRSDK::CrDeviceProperty_IsoSensitivity, "ISO Sensitivity"},
         {SCRSDK::CrDeviceProperty_ExposureProgramMode, "Exposure Program Mode"},
         {SCRSDK::CrDeviceProperty_FileType, "File Type"},
-        {SCRSDK::CrDeviceProperty_JpegQuality, "Jpeg Quality /* Do not use . Will be removed in the next release . */"},
-        {SCRSDK::CrDeviceProperty_StillImageQuality, "Still Image Quality = Jpeg Quality"},
+        {SCRSDK::CrDeviceProperty_JpegQuality, "Jpeg Quality"},
+        {SCRSDK::CrDeviceProperty_StillImageQuality, "Still Image Quality"},
         {SCRSDK::CrDeviceProperty_WhiteBalance, "White Balance"},
         {SCRSDK::CrDeviceProperty_FocusMode, "Focus Mode"},
         {SCRSDK::CrDeviceProperty_MeteringMode, "Metering Mode"},
@@ -752,10 +952,10 @@ void slr_driver::make_property_code_mapping(void) {
         {SCRSDK::CrDeviceProperty_CompressionFileFormatStill, "Compression File Format Still"},
         {SCRSDK::CrDeviceProperty_MediaSLOT1_FileType, "Media SLOT 1 File Type"},
         {SCRSDK::CrDeviceProperty_MediaSLOT2_FileType, "Media SLOT 2 File Type"},
-        {SCRSDK::CrDeviceProperty_MediaSLOT1_JpegQuality  /* Do not use. Will be removed in the next release. */, "Media SLOT 1 Jpeg Quality /* Do not use . Will be removed in the next release . */"},
-        {SCRSDK::CrDeviceProperty_MediaSLOT1_ImageQuality, "Media SLOT 1 Image Quality = Media SLOT 1 Jpeg Quality"},
-        {SCRSDK::CrDeviceProperty_MediaSLOT2_JpegQuality  /* Do not use. Will be removed in the next release. */, "Media SLOT 2 Jpeg Quality /* Do not use . Will be removed in the next release . */"},
-        {SCRSDK::CrDeviceProperty_MediaSLOT2_ImageQuality, "Media SLOT 2 Image Quality = Media SLOT 2 Jpeg Quality"},
+        {SCRSDK::CrDeviceProperty_MediaSLOT1_JpegQuality  /* Do not use. Will be removed in the next release. */, "Media SLOT 1 Jpeg Quality"},
+        {SCRSDK::CrDeviceProperty_MediaSLOT1_ImageQuality, "Media SLOT 1 Image Quality"},
+        {SCRSDK::CrDeviceProperty_MediaSLOT2_JpegQuality  /* Do not use. Will be removed in the next release. */, "Media SLOT 2 Jpeg Quality"},
+        {SCRSDK::CrDeviceProperty_MediaSLOT2_ImageQuality, "Media SLOT 2 Image Quality"},
         {SCRSDK::CrDeviceProperty_MediaSLOT1_ImageSize, "Media SLOT 1 Image Size"},
         {SCRSDK::CrDeviceProperty_MediaSLOT2_ImageSize, "Media SLOT 2 Image Size"},
         {SCRSDK::CrDeviceProperty_RAW_FileCompressionType, "RAW File Compression Type"},
@@ -850,13 +1050,13 @@ void slr_driver::make_property_code_mapping(void) {
         {SCRSDK::CrDeviceProperty_MovieNextButton, "Movie Next Button"},
         {SCRSDK::CrDeviceProperty_MoviePrevButton, "Movie Prev Button"},
         {SCRSDK::CrDeviceProperty_MovieRecReviewButton, "Movie Rec Review Button"},
-        {SCRSDK::CrDeviceProperty_FaceEyeDetectionAF                         /* Do not use. Will be removed in the next release. */, "Face Eye Detection AF /* Do not use . Will be removed in the next release . */"},
-        {SCRSDK::CrDeviceProperty_SubjectRecognitionAF, "Subject Recognition AF = Face Eye Detection AF"},
+        {SCRSDK::CrDeviceProperty_FaceEyeDetectionAF, "Face Eye Detection AF"},
+        {SCRSDK::CrDeviceProperty_SubjectRecognitionAF, "Subject Recognition AF"},
         {SCRSDK::CrDeviceProperty_AFTransitionSpeed, "AF Transition Speed"},
         {SCRSDK::CrDeviceProperty_AFSubjShiftSens, "AF Subj Shift Sens"},
         {SCRSDK::CrDeviceProperty_AFAssist, "AF Assist"},
-        {SCRSDK::CrDeviceProperty_NDPresetOrVariableSwitchingSetting         /* Do not use. Will be removed in the next release. */, "ND Preset Or Variable Switching Setting /* Do not use . Will be removed in the next release . */"},
-        {SCRSDK::CrDeviceProperty_NDFilterSwitchingSetting, "ND Filter Switching Setting = ND Preset Or Variable Switching Setting"},
+        {SCRSDK::CrDeviceProperty_NDPresetOrVariableSwitchingSetting, "ND Preset Or Variable Switching Setting"},
+        {SCRSDK::CrDeviceProperty_NDFilterSwitchingSetting, "ND Filter Switching Setting"},
         {SCRSDK::CrDeviceProperty_FunctionOfRemoteTouchOperation, "Function Of Remote Touch Operation"},
         {SCRSDK::CrDeviceProperty_RemoteTouchOperation, "Remote Touch Operation"},
         {SCRSDK::CrDeviceProperty_FollowFocusPositionSetting, "Follow Focus Position Setting"},
@@ -961,7 +1161,7 @@ void slr_driver::make_property_code_mapping(void) {
         {SCRSDK::CrDeviceProperty_ColorSpace, "Color Space"},
         {SCRSDK::CrDeviceProperty_BracketOrder, "Bracket Order"},
         {SCRSDK::CrDeviceProperty_FocusBracketOrder, "Focus Bracket Order"},
-        {SCRSDK::CrDeviceProperty_FocusBracketExposureLock1stImg, "Focus Bracket Exposure Lock 1 st Img"},
+        {SCRSDK::CrDeviceProperty_FocusBracketExposureLock1stImg, "Focus Bracket Exposure Lock 1st Img"},
         {SCRSDK::CrDeviceProperty_FocusBracketIntervalUntilNextShot, "Focus Bracket Interval Until Next Shot"},
         {SCRSDK::CrDeviceProperty_IntervalRec_ShootingStartTime, "Interval Rec Shooting Start Time"},
         {SCRSDK::CrDeviceProperty_IntervalRec_ShootingInterval, "Interval Rec Shooting Interval"},
@@ -983,8 +1183,8 @@ void slr_driver::make_property_code_mapping(void) {
         {SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedPreset, "Iso Auto Min Shutter Speed Preset"},
         {SCRSDK::CrDeviceProperty_FocusPositionSetting, "Focus Position Setting"},
         {SCRSDK::CrDeviceProperty_SoftSkinEffect, "Soft Skin Effect"},
-        {SCRSDK::CrDeviceProperty_PrioritySetInAF_S, "Priority Set In AF S"},
-        {SCRSDK::CrDeviceProperty_PrioritySetInAF_C, "Priority Set In AF C"},
+        {SCRSDK::CrDeviceProperty_PrioritySetInAF_S, "Priority Set In AF_S"},
+        {SCRSDK::CrDeviceProperty_PrioritySetInAF_C, "Priority Set In AF_C"},
         {SCRSDK::CrDeviceProperty_FocusMagnificationTime, "Focus Magnification Time"},
         {SCRSDK::CrDeviceProperty_SubjectRecognitionInAF, "Subject Recognition In AF"},
         {SCRSDK::CrDeviceProperty_RecognitionTarget, "Recognition Target"},
@@ -998,18 +1198,18 @@ void slr_driver::make_property_code_mapping(void) {
         {SCRSDK::CrDeviceProperty_FTP_TransferTarget, "FTP Transfer Target"},
         {SCRSDK::CrDeviceProperty_Movie_FTP_TransferTarget, "Movie FTP Transfer Target"},
         {SCRSDK::CrDeviceProperty_FTP_PowerSave, "FTP Power Save"},
-        {SCRSDK::CrDeviceProperty_ButtonAssignmentAssignable10, "Button Assignment Assignable 1 0"},
+        {SCRSDK::CrDeviceProperty_ButtonAssignmentAssignable10, "Button Assignment Assignable 10"},
         {SCRSDK::CrDeviceProperty_ButtonAssignmentAssignable11, "Button Assignment Assignable 11"},
         {SCRSDK::CrDeviceProperty_reserved14, "reserved 14"},
         {SCRSDK::CrDeviceProperty_reserved15, "reserved 15"},
         {SCRSDK::CrDeviceProperty_reserved16, "reserved 16"},
         {SCRSDK::CrDeviceProperty_reserved17, "reserved 17"},
-        {SCRSDK::CrDeviceProperty_AssignableButton10, "Assignable Button 1 0"},
+        {SCRSDK::CrDeviceProperty_AssignableButton10, "Assignable Button 10"},
         {SCRSDK::CrDeviceProperty_AssignableButton11, "Assignable Button 11"},
         {SCRSDK::CrDeviceProperty_reserved37, "reserved 37"},
         {SCRSDK::CrDeviceProperty_reserved38, "reserved 38"},
         {SCRSDK::CrDeviceProperty_reserved39, "reserved 39"},
-        {SCRSDK::CrDeviceProperty_reserved40, "reserved 4 0"},
+        {SCRSDK::CrDeviceProperty_reserved40, "reserved 40"},
         {SCRSDK::CrDeviceProperty_NDFilterUnitSetting, "ND Filter Unit Setting"},
         {SCRSDK::CrDeviceProperty_NDFilterOpticalDensityValue, "ND Filter Optical Density Value"},
         {SCRSDK::CrDeviceProperty_TNumber, "T Number"},
@@ -1108,8 +1308,8 @@ void slr_driver::make_property_code_mapping(void) {
         {SCRSDK::CrDeviceProperty_ControlForHDMI, "Control For HDMI"},
         {SCRSDK::CrDeviceProperty_AntidustShutterWhenPowerOff, "Antidust Shutter When Power Off"},
         {SCRSDK::CrDeviceProperty_WakeOnLAN, "Wake On LAN"},
-        {SCRSDK::CrDeviceProperty_S2, "S 2 = 0 x 0 5 00"},
-        {SCRSDK::CrDeviceProperty_reserved10, "reserved 1 0"},
+        {SCRSDK::CrDeviceProperty_S2, "S2"},
+        {SCRSDK::CrDeviceProperty_reserved10, "reserved 10"},
         {SCRSDK::CrDeviceProperty_reserved11, "reserved 11"},
         {SCRSDK::CrDeviceProperty_reserved12, "reserved 12"},
         {SCRSDK::CrDeviceProperty_reserved13, "reserved 13"},
@@ -1133,7 +1333,7 @@ void slr_driver::make_property_code_mapping(void) {
         {SCRSDK::CrDeviceProperty_MediaSLOT1_RemainingNumber, "Media SLOT 1 Remaining Number"},
         {SCRSDK::CrDeviceProperty_MediaSLOT1_RemainingTime, "Media SLOT 1 Remaining Time"},
         {SCRSDK::CrDeviceProperty_MediaSLOT1_FormatEnableStatus, "Media SLOT 1 Format Enable Status"},
-        {SCRSDK::CrDeviceProperty_reserved20, "reserved 2 0"},
+        {SCRSDK::CrDeviceProperty_reserved20, "reserved 20"},
         {SCRSDK::CrDeviceProperty_MediaSLOT2_Status, "Media SLOT 2 Status"},
         {SCRSDK::CrDeviceProperty_MediaSLOT2_FormatEnableStatus, "Media SLOT 2 Format Enable Status"},
         {SCRSDK::CrDeviceProperty_MediaSLOT2_RemainingNumber, "Media SLOT 2 Remaining Number"},
@@ -1201,7 +1401,7 @@ void slr_driver::make_property_code_mapping(void) {
         {SCRSDK::CrDeviceProperty_AssignableButtonIndicator8, "Assignable Button Indicator 8"},
         {SCRSDK::CrDeviceProperty_AssignableButtonIndicator9, "Assignable Button Indicator 9"},
         {SCRSDK::CrDeviceProperty_LensAssignableButtonIndicator1, "Lens Assignable Button Indicator 1"},
-        {SCRSDK::CrDeviceProperty_GaindBCurrentValue, "Gaind B Current Value"},
+        {SCRSDK::CrDeviceProperty_GaindBCurrentValue, "Gain dB Current Value"},
         {SCRSDK::CrDeviceProperty_SoftwareVersion, "Software Version"},
         {SCRSDK::CrDeviceProperty_CurrentSceneFileEdited, "Current Scene File Edited"},
         {SCRSDK::CrDeviceProperty_MovieRecButtonToggleEnableStatus, "Movie Rec Button Toggle Enable Status"},

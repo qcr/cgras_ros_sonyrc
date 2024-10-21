@@ -164,20 +164,26 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
 void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalConstPtr & goal) {
     // get the goal command
     std::string goal_command = goal->command;
+    // parse the json
+    json config_list = json::parse(goal->data);
     // if the goal command is get
     if (goal_command == "get") {
-        // parse the json
-        json config_list = json::parse(goal->data);
+        // get the key string
+        std::string first_key = config_list.begin().key();
         // if the category is list
-        if (config_list.at(0).find("List") != config_list.at(0).end()) {
+        if (first_key == "properties") {
             // return a list of camera setting commands
             camera_setting_result.config = cam_man->get_camera_properties_json();
-        } else if(config_list.at(0).find("Property") != config_list.at(0).end()) {
+            // send success
+            settings_server->setSucceeded(camera_setting_result);
+        } else if(first_key == "property") {
+            // get the value
+            json prop_val = config_list.begin().value();
             // TODO: return the particular property values
 
         } else {
             // the error message
-            camera_setting_result.error = "Error: The goal for the get command was wrong.";
+            camera_setting_result.error = "Error: The goal for the get command was malformed.";
             // send the result aborted
             settings_server->setAborted(camera_setting_result);
         }
@@ -188,7 +194,7 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
 
     } else {
         // the error message
-        camera_setting_result.error = "Error: The " + goal_command + " command was wrong.";
+        camera_setting_result.error = "Error: The " + goal_command + " command was malformed.";
         // send the result aborted
         settings_server->setAborted(camera_setting_result);
     }

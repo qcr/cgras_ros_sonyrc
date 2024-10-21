@@ -36,6 +36,37 @@ struct Property {
     }
 };
 
+
+template <typename T>
+cli::text format_generic(T val) {
+    cli::text_stringstream ts;
+    ts << val;
+    return ts.str();
+}
+
+template <typename T>
+std::vector<T> parse(unsigned char const* buf, uint32_t nval) {
+    using TargetType = T;
+    constexpr std::size_t const type_size = sizeof(TargetType);
+    TargetType const* source = reinterpret_cast<TargetType const*>(buf);
+    std::vector<TargetType> result(nval);
+    for (std::uint32_t i = 0; i < nval; ++i, ++source) {
+        MemCpyEx(&result[i], source, type_size);
+    }
+    return result;
+}
+
+template<typename T>
+void set_property_entry(cli::PropertyValueEntry<T> & entry, SCRSDK::CrDeviceProperty & prop) {
+    uint32_t nval = prop.GetValueSize() / sizeof(T);
+    entry.writable = prop.IsSetEnableCurrentValue();
+    entry.current = static_cast<T>(prop.GetCurrentValue());
+    if (0 < nval) {
+        auto parsed_values = parse<T>(prop.GetValues(), nval);
+        entry.possible.swap(parsed_values);
+    }
+}
+
 template <typename T>
 void copyPropertyValueEntryToProperty(Property& prop, const cli::PropertyValueEntry<T>& entry, cli::text (*callback)(T)) {
     prop.writable = entry.writable;
@@ -127,6 +158,12 @@ public:
     SCRSDK::CrImageDataBlock * get_image_data_block_ptr(void) { return liveview_data_block; }
 
     /**
+     * @brief load_properties_min - loads a cut-down set fo properties
+     * @return bool : true if the properties were loaded successfully, false otherwise
+     */
+    bool load_properties_min(void);
+
+    /**
      * @brief get_selected_properties_as_json - returns a property list of selected properties
      * according to the JSON schema at (./uml/camera_properties_json_schema.png), and for the
      * properties:
@@ -194,7 +231,7 @@ private:
     // the available settings JSON string
     JSONPropertyMap * available_settings;
     // the property map
-    std::map<SCRSDK::CrDevicePropertyCode, std::string> enumMap;
+    std::map<uint32_t, std::string> enumMap;
     // make the property code map
     void make_property_code_mapping(void);
 };

@@ -226,7 +226,6 @@ text format_monitoring_is_delivery(std::uint8_t sts);
 text format_camera_button_function_status(std::uint8_t status);
 text format_camera_button_function(std::uint32_t camera_button_function);
 text format_camera_dial_function(std::uint32_t camera_dial_function);
-text format_generic_int8(std::int8_t val);
 
 } // namespace cli
 
