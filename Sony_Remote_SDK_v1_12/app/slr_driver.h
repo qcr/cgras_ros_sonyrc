@@ -22,10 +22,10 @@ struct Property {
     std::string name;
     bool writable;
     uint32_t value;
+    uint32_t step;
     std::string value_readable;
     std::vector<uint32_t> possible_values;
     std::vector<std::string> possible_values_readable;
-    uint32_t step;
 
     Property(void) {
         name = "";
@@ -230,7 +230,7 @@ private:
     CallbackType on_reconnect_callback;
     // the available settings JSON string
     JSONPropertyMap * available_settings;
-    // the property map
+    // the property enum to name map
     std::map<uint32_t, std::string> enumMap;
     // make the property code map
     void make_property_code_mapping(void);
@@ -350,6 +350,29 @@ public:
      * @return std::string - the properties JSON string dump
      */
     std::string get_camera_properties_json(void);
+
+    /**
+     * @brief does_camera_have_property - checks if the given key is in the property map
+     * @param prop : the property key string
+     * @return bool : true if the propery key exists, otherwise false
+     */
+    bool does_camera_have_property(std::string & prop);
+
+    /**
+     * @brief get_camera_properties_json - given a set of property keys, gets the camera
+     * properties as a JSON string dump.
+     * @param prop : a property keys
+     * @return std::string - the properties JSON string dump
+     */
+    std::string get_camera_properties_json(std::string & prop);
+
+    /**
+     * @brief set_camera_properties_json - given a JSON string of properties, sets the
+     * camera properties
+     * @param props : JSON string of properties
+     * @return bool : true on success, otherwise false
+     */
+    bool set_camera_properties_json(std::string & props);
 
 
 private:

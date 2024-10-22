@@ -166,29 +166,59 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
     std::string goal_command = goal->command;
     // parse the json
     json config_list = json::parse(goal->data);
+    // if not an object
+    if (!config_list.is_object()) {
+        // the error message
+        camera_setting_result.error = "Error: Not a valid JSON object.";
+        // send the result aborted
+        settings_server->setAborted(camera_setting_result);
+        return;
+    }
     // if the goal command is get
     if (goal_command == "get") {
-        // get the key string
-        std::string first_key = config_list.begin().key();
-        // if the category is list
-        if (first_key == "properties") {
-            // return a list of camera setting commands
-            camera_setting_result.config = cam_man->get_camera_properties_json();
-            // send success
-            settings_server->setSucceeded(camera_setting_result);
-        } else if(first_key == "property") {
+        // if properties
+        if (config_list.begin().key() == "properties") {
             // get the value
-            json prop_val = config_list.begin().value();
-            // TODO: return the particular property values
-
+            std::string json_val = config_list["properties"];
+            // if getting all properties
+            if (json_val == "all") {
+                // return a list of camera setting commands
+                camera_setting_result.config = cam_man->get_camera_properties_json();
+                // send success
+                settings_server->setSucceeded(camera_setting_result);
+            } else {
+                // if the property key exists
+                if (cam_man->does_camera_have_property(json_val)) {
+                    // return the particular property values
+                    camera_setting_result.config = cam_man->get_camera_properties_json(json_val);
+                    // send success
+                    settings_server->setSucceeded(camera_setting_result);
+                } else {
+                    // the error message
+                    camera_setting_result.error = "Error: Getting the property " + json_val + " key does not exist.";
+                    // send the result aborted
+                    settings_server->setAborted(camera_setting_result);
+                }
+            }
         } else {
             // the error message
-            camera_setting_result.error = "Error: The goal for the get command was malformed.";
+            camera_setting_result.error = "Error: While getting, the parent JSON key was malformed (hint: it should be \"properties\").";
             // send the result aborted
             settings_server->setAborted(camera_setting_result);
         }
-
     } else if (goal_command == "set") {
+        // if properties
+        if (config_list.begin().key() == "properties") {
+            // get the child properties as JSON string
+            std::string json_val = config_list["properties"];
+
+
+        } else {
+            // the error message
+            camera_setting_result.error = "Error: While setting, the parent JSON key was malformed (hint: it should be \"properties\").";
+            // send the result aborted
+            settings_server->setAborted(camera_setting_result);
+        }
 
     } else if (goal_command == "reset") {
 
@@ -342,7 +372,7 @@ void camera_server::camera_reconnect_callback(const ros::TimerEvent & e) {
         reconnect_timer.stop();
         // wait a few seconds before liveview
         ros::Duration(2.0).sleep();
-        // start the live-view again
+        // start the live-view
         liveview_timer.start();
         ROS_INFO("LIVE VIEW STARTED!");
     }

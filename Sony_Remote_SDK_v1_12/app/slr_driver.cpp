@@ -59,15 +59,31 @@ cli::text format_image_size(uint16_t val) {
     return "";
 }
 
-json propertyToJson(const Property& property) {
+cli::text format_exposure_bias_compensation(int16_t val) {
+    // create the text stream
+    cli::text_stringstream ts;
+    // get the value as a real number
+    double val_r = ((double)val)/1000.0;
+    ts << val_r;
+    return ts.str();
+}
+
+json propertyToJson(const Property & property) {
     return {
         {"name", property.name},
         {"writable", property.writable},
         {"value", property.value},
+        {"step", property.step},
         {"value_readable", property.value_readable},
         {"possible_values", property.possible_values},
         {"possible_values_readable", property.possible_values_readable}
     };
+}
+
+void PropertyFromJson(Property & property, const json & j) {
+    property.name = j["name"];
+    property.value = j["value"];
+    property.value_readable = j["value_readable"];
 }
 
 /**
@@ -246,7 +262,7 @@ bool camera_connection_manager::get_first_camera(void) {
         if (TEXT("USB") == cam_type) {
             // create the camera
             the_camera.reset(new slr_driver(i+1, cam_inf));
-            // define a string stream
+            // define a string streamPropertyFromJson(Property& property, json j)
             std::stringstream stream;
             // get the camera pid to hex
             stream << std::setfill ('0') << std::setw(sizeof(short) << 1) <<
@@ -387,6 +403,64 @@ std::string camera_connection_manager::get_camera_properties_json(void) {
     // return the JSON string
     return j_ob.dump();
 }
+
+/**
+ * @brief does_camera_have_property - checks if the given key is in the property map
+ * @param prop : the property key string
+ * @return bool : true if the propery key exists, otherwise false
+ */
+bool camera_connection_manager::does_camera_have_property(std::string & prop) {
+    // get the property map
+    JSONPropertyMap * all_props = the_camera->get_selected_properties_as_json();
+    // if the key exists
+    return all_props->count(prop) > 0;
+}
+
+/**
+ * @brief get_camera_properties_json - given a set of property keys, gets the camera
+ * properties as a JSON string dump.
+ * @param prop : a property keys
+ * @return std::string - the properties JSON string dump
+ */
+std::string camera_connection_manager::get_camera_properties_json(std::string & prop) {
+    // define a json object
+    json j_ob;
+    // get the property map
+    JSONPropertyMap * all_props = the_camera->get_selected_properties_as_json();
+    // the return properties
+    JSONPropertyMap props_ret;
+    // copy over the required property
+    if (all_props->count(prop)) props_ret[prop] = (*all_props)[prop];
+    // Populate the JSON object with the properties
+    for (const auto& [title, property] : props_ret) {
+        j_ob["properties"][title] = propertyToJson(property);
+    }
+    // return the JSON string
+    return j_ob.dump();
+}
+
+/**
+ * @brief set_camera_properties_json - given a JSON string of properties, sets the
+ * camera properties
+ * @param props : JSON string of properties
+ * @return bool : true on success, otherwise false
+ */
+bool camera_connection_manager::set_camera_properties_json(std::string & props) {
+    // parse the string to JSON
+    json j_props = json::parse(props);
+    // for each property
+    for (auto& prop : j_props.items()) {
+        // define a property object
+        Property p;
+        // get the property as JSON
+        json pr = prop.value();
+        // get the property value
+        PropertyFromJson(p, pr);
+        // TODO: set the property
+    }
+    return true;
+}
+
 
 
 /**
@@ -733,6 +807,18 @@ bool slr_driver::load_properties_min(void) {
                     set_property_entry<uint16_t>(prop_e, prop);
                     // copy over the entry to a JSON-ify property
                     copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_image_size);
+                    // break the case
+                    break;
+                }
+                case SCRSDK::CrDeviceProperty_ExposureBiasCompensation: {
+                    // create JSON-ify property
+                    (*available_settings)[prop_key].name = prop_name;
+                    // define a property entry object
+                    cli::PropertyValueEntry<int16_t> prop_e;
+                    // set the property entry
+                    set_property_entry<int16_t>(prop_e, prop);
+                    // copy over the entry to a JSON-ify property
+                    copyPropertyValueEntryToProperty<int16_t>((*available_settings)[prop_key], prop_e, format_exposure_bias_compensation);
                     // break the case
                     break;
                 }
