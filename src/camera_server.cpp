@@ -67,9 +67,11 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     liveview_timer.stop();
     // create the camera reconnect timer event
     reconnect_timer = this_nh->createTimer(ros::Duration(1.0/camera_reconnect_rate),
-                                         &camera_server::camera_reconnect_callback, this);
+                                         &camera_server::camera_timed_reconnect_callback, this);
     // make sure the reconnect timer is started
     reconnect_timer.start();
+    // the camera is reconnecting
+    is_camera_reconnecting = true;
 }
 
 camera_server::~camera_server(void) {
@@ -123,6 +125,9 @@ bool camera_server::connect_to_camera(void) {
         ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
         return false;
     }
+    // set the camera callbacks
+    cam_man->set_connection_state_callbacks(std::bind(&camera_server::camera_disconnected_callback, this),
+                                            std::bind(&camera_server::camera_reconnected_callback, this));
     // return the success state
     return true;
 }
@@ -142,6 +147,14 @@ void camera_server::release_the_camera(void) {
  * @param goal : a pointer to the snap-action goal
  */
 void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal) {
+    // if the camera is reconnecting
+    if (is_camera_reconnecting) {
+        // the error message
+        camera_setting_result.error = "Error: The camera is reconnecting, please try again later.";
+        // send the result aborted
+        settings_server->setAborted(camera_setting_result);
+        return;
+    }
     // get the goal command
     std::string goal_command = goal->command;
     // if the command is to capture an image
@@ -151,7 +164,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
 
     } else {
         // set error message
-        camera_snap_result.error = "Warning: The " + goal_command + " command is either deprecated or wrong.";
+        camera_snap_result.error = "Warning: The " + goal_command + " command is either malformed or not implemented.";
         // send the result aborted
         snap_server->setAborted(camera_snap_result);
     }
@@ -162,6 +175,14 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
 * @param goal : a pointer to the setting-action goal
 */
 void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalConstPtr & goal) {
+    // if the camera is reconnecting
+    if (is_camera_reconnecting) {
+        // the error message
+        camera_setting_result.error = "Error: The camera is reconnecting, please try again later.";
+        // send the result aborted
+        settings_server->setAborted(camera_setting_result);
+        return;
+    }
     // get the goal command
     std::string goal_command = goal->command;
     // parse the json
@@ -211,8 +232,15 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
         if (config_list.begin().key() == "properties") {
             // get the child properties as JSON string
             std::string json_val = config_list["properties"];
-
-
+            // attept to set properties
+            if (!cam_man->set_camera_properties_json(json_val)) {
+                //
+            } else {
+                // set success
+                camera_setting_result.config = cam_man->get_camera_properties_json();
+                // send success
+                settings_server->setSucceeded(camera_setting_result);
+            }
         } else {
             // the error message
             camera_setting_result.error = "Error: While setting, the parent JSON key was malformed (hint: it should be \"properties\").";
@@ -224,7 +252,7 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
 
     } else {
         // the error message
-        camera_setting_result.error = "Error: The " + goal_command + " command was malformed.";
+        camera_setting_result.error = "Error: The " + goal_command + " command is either malformed or not implemented.";
         // send the result aborted
         settings_server->setAborted(camera_setting_result);
     }
@@ -344,6 +372,9 @@ void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
         ROS_INFO("LIVE VIEW STOPPED!");
         return;
     }
+    if (is_camera_reconnecting) {
+        return;
+    }
     // update the live-view image
     refresh_live_view_image();
     // publish the liveview
@@ -351,16 +382,20 @@ void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
 }
 
 /**
- * @brief camera_reconnect_callback - the callback function that attempts a reconnection with
+ * @brief camera_timed_reconnect_callback - the callback function that attempts a reconnection with
  * the camera if the connectio nis lost.
  */
-void camera_server::camera_reconnect_callback(const ros::TimerEvent & e) {
+void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
+    // reconnecting
+    is_camera_reconnecting = true;
     // do basic test first
     if (cam_man->is_camera_connected() && cam_man->is_camera_usb_listed()) {
         // stop the reconnect timer
         reconnect_timer.stop();
         // start the live-view again
         liveview_timer.start();
+        // no longer reconnecting
+        is_camera_reconnecting = false;
         return;
     }
     // release and try again
@@ -374,6 +409,30 @@ void camera_server::camera_reconnect_callback(const ros::TimerEvent & e) {
         ros::Duration(2.0).sleep();
         // start the live-view
         liveview_timer.start();
+        // no longer reconnecting
+        is_camera_reconnecting = false;
         ROS_INFO("LIVE VIEW STARTED!");
     }
+}
+
+/**
+ * @brief camera_disconnected_callback - the callback executed by the camera SDK if the camera
+ * becomes disconnected.
+ */
+void camera_server::camera_disconnected_callback(void) {
+    // stop live-view
+    liveview_timer.stop();
+    // indicating the camera is reconnecting
+    is_camera_reconnecting = true;
+}
+
+/**
+ * @brief camera_reconnected_callback - the callback executed by the camera SDK if the camera
+ * becomes reconnected.
+ */
+void camera_server::camera_reconnected_callback(void) {
+    // start live-view
+    liveview_timer.start();
+    // indicating the camera is connected
+    is_camera_reconnecting = false;
 }

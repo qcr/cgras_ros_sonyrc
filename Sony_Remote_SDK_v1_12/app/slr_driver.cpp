@@ -103,6 +103,28 @@ std::string string_to_key(const std::string& input) {
 }
 
 /**
+ * @brief reverse_code_lookup - Given a string that is the tranform of string values in the given code map,
+ * this function performs a reverse look-up for the corresponding key and returns the key.
+ * @param code_map : A map where the keys are codes
+ * @param val : The transformed value to find
+ * @param (*transform) : The tranform function
+ * @return uint32_t : the code, or zero if no code found
+ */
+uint32_t reverse_code_lookup(const std::map<uint32_t, std::string> & code_map, const std::string val, std::string (*transform)(const std::string &) ) {
+    // for the items in the code map
+    for (const auto& pair : code_map) {
+        // get the key and value
+        uint32_t key = pair.first;
+        std::string value = transform(pair.second);
+        // if the value is equal to the input
+        if (value == val) {
+            return key;
+        }
+    }
+    return 0;
+}
+
+/**
  * @brief camera_connection_manager - contructs a class for detecting and managing connected cameras
  */
 camera_connection_manager::camera_connection_manager(void) {
@@ -446,8 +468,14 @@ std::string camera_connection_manager::get_camera_properties_json(std::string & 
  * @return bool : true on success, otherwise false
  */
 bool camera_connection_manager::set_camera_properties_json(std::string & props) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
     // parse the string to JSON
     json j_props = json::parse(props);
+    // define a property map
+    JSONPropertyMap prop_map;
     // for each property
     for (auto& prop : j_props.items()) {
         // define a property object
@@ -456,12 +484,19 @@ bool camera_connection_manager::set_camera_properties_json(std::string & props) 
         json pr = prop.value();
         // get the property value
         PropertyFromJson(p, pr);
-        // TODO: set the property
+        // set in the property map
+        prop_map[prop.key()] = p;
+    }
+    // set the properties inthe camera
+    if (!the_camera->set_properties(prop_map)) {
+        // set the current error check
+        error_check = false;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return false;
     }
     return true;
 }
-
-
 
 /**
  * @brief slr_driver - constructs the driver class
@@ -488,6 +523,10 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     on_reconnect_callback = nullptr;
     // initialise the available settings json
     available_settings = new JSONPropertyMap();
+    // initialise the available settings json
+    prev_available_settings = new JSONPropertyMap();
+    // can't undo any properties yet
+    can_undo_properties = false;
     // get the property code to name mapping
     make_property_code_mapping();
 }
@@ -496,6 +535,8 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
 slr_driver::~slr_driver(void) {
     // delete the json property converter
     delete available_settings;
+    // delete the json property converter
+    delete prev_available_settings;
     // delete the liveview data block
     delete liveview_data_block;
     // if the liveview buffer is not null
@@ -637,194 +678,198 @@ bool slr_driver::load_properties_min(void) {
         error_msg = "Error: Failed to get device properties.\n";
         return false;
     }
-
-    if (prop_list) {
-        // for each property in the list
-        for (int32_t i = 0; i < nprop; i++) {
-            // get the property
-            auto prop = prop_list[i];
-            // get the code
-            uint32_t code = prop.GetCode();
-            // get the property name
-            std::string prop_name = enumMap[code];
-            // get the key version
-            std::string prop_key = string_to_key(prop_name);
-            // select based on property code
-            switch (code) {
-                case SCRSDK::CrDeviceProperty_FNumber: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint16_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint16_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_f_number);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_ShutterSpeed: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint32_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint32_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_shutter_speed);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_ExtendedShutterSpeed: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint64_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint64_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint64_t>((*available_settings)[prop_key], prop_e, cli::format_extended_shutter_speed);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_WhiteBalance: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint16_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint16_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_white_balance);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_WhiteBalanceTint: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<int8_t> prop_e;
-                    // set the property entry
-                    set_property_entry<int8_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<int8_t>((*available_settings)[prop_key], prop_e, format_generic<int8_t>);
-                    (*available_settings)[prop_key].step = (uint32_t)(*available_settings)[prop_key].possible_values.back();
-                    // break the case
-                    break;
-                }
-
-                case SCRSDK::CrDeviceProperty_IsoSensitivity: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint32_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint32_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_iso_sensitivity);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_ExposureProgramMode: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint32_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint32_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_exposure_program_mode);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_FocusMode: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint16_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint16_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_focus_mode);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_FocusArea: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint16_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint16_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_focus_area);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_AspectRatio: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint16_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint16_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_aspect_ratio);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_Colortemp: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint16_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint16_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_generic<uint16_t>);
-                    (*available_settings)[prop_key].step = (uint32_t)(*available_settings)[prop_key].possible_values.back();
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_StillImageQuality: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint16_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint16_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_still_image_quality);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_ImageSize: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<uint16_t> prop_e;
-                    // set the property entry
-                    set_property_entry<uint16_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_image_size);
-                    // break the case
-                    break;
-                }
-                case SCRSDK::CrDeviceProperty_ExposureBiasCompensation: {
-                    // create JSON-ify property
-                    (*available_settings)[prop_key].name = prop_name;
-                    // define a property entry object
-                    cli::PropertyValueEntry<int16_t> prop_e;
-                    // set the property entry
-                    set_property_entry<int16_t>(prop_e, prop);
-                    // copy over the entry to a JSON-ify property
-                    copyPropertyValueEntryToProperty<int16_t>((*available_settings)[prop_key], prop_e, format_exposure_bias_compensation);
-                    // break the case
-                    break;
-                }
-                default:
-                    break;
+    // make sure the property list is not null
+    if (prop_list == nullptr) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: The device returned a null properties list.\n";
+        return false;
+    }
+    // for each property in the list
+    for (int32_t i = 0; i < nprop; i++) {
+        // get the property
+        auto prop = prop_list[i];
+        // get the code
+        uint32_t code = prop.GetCode();
+        // get the property name
+        std::string prop_name = enumMap[code];
+        // get the key version
+        std::string prop_key = string_to_key(prop_name);
+        // select based on property code
+        switch (code) {
+            case SCRSDK::CrDeviceProperty_FNumber: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint16_t> prop_e;
+                // set the property entry
+                set_property_entry<uint16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_f_number);
+                // break the case
+                break;
             }
+            case SCRSDK::CrDeviceProperty_ShutterSpeed: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint32_t> prop_e;
+                // set the property entry
+                set_property_entry<uint32_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_shutter_speed);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_ExtendedShutterSpeed: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint64_t> prop_e;
+                // set the property entry
+                set_property_entry<uint64_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint64_t>((*available_settings)[prop_key], prop_e, cli::format_extended_shutter_speed);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_WhiteBalance: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint16_t> prop_e;
+                // set the property entry
+                set_property_entry<uint16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_white_balance);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_WhiteBalanceTint: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<int8_t> prop_e;
+                // set the property entry
+                set_property_entry<int8_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<int8_t>((*available_settings)[prop_key], prop_e, format_generic<int8_t>);
+                (*available_settings)[prop_key].step = (uint32_t)(*available_settings)[prop_key].possible_values.back();
+                // break the case
+                break;
+            }
+
+            case SCRSDK::CrDeviceProperty_IsoSensitivity: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint32_t> prop_e;
+                // set the property entry
+                set_property_entry<uint32_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_iso_sensitivity);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_ExposureProgramMode: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint32_t> prop_e;
+                // set the property entry
+                set_property_entry<uint32_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_exposure_program_mode);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_FocusMode: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint16_t> prop_e;
+                // set the property entry
+                set_property_entry<uint16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_focus_mode);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_FocusArea: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint16_t> prop_e;
+                // set the property entry
+                set_property_entry<uint16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, cli::format_focus_area);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_AspectRatio: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint16_t> prop_e;
+                // set the property entry
+                set_property_entry<uint16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_aspect_ratio);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_Colortemp: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint16_t> prop_e;
+                // set the property entry
+                set_property_entry<uint16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_generic<uint16_t>);
+                (*available_settings)[prop_key].step = (uint32_t)(*available_settings)[prop_key].possible_values.back();
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_StillImageQuality: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint16_t> prop_e;
+                // set the property entry
+                set_property_entry<uint16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_still_image_quality);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_ImageSize: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<uint16_t> prop_e;
+                // set the property entry
+                set_property_entry<uint16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_image_size);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_ExposureBiasCompensation: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // define a property entry object
+                cli::PropertyValueEntry<int16_t> prop_e;
+                // set the property entry
+                set_property_entry<int16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<int16_t>((*available_settings)[prop_key], prop_e, format_exposure_bias_compensation);
+                // break the case
+                break;
+            }
+            default:
+                break;
         }
     }
     // was successful
@@ -850,16 +895,125 @@ bool slr_driver::load_properties_min(void) {
  * @return std::string : the JSON properties list
  */
 JSONPropertyMap * slr_driver::get_selected_properties_as_json(void) {
+    // back up the current settings
+    prev_available_settings->clear(); (*prev_available_settings) = (*available_settings);
     // clear the JSON map
     available_settings->clear();
     // load the required properties
     load_properties_min();
+    // can undo properties from here on
+    can_undo_properties = true;
     // return a pointer to the avialable settings
     return available_settings;
 }
 
-void slr_driver::OnConnected(SCRSDK::DeviceConnectionVersioin version)
-{
+/**
+     * @brief undo_last_properties_change - restores the previous property settings if
+     * the property settings can be undone.
+     * @return bool : true is successful, otherwise false
+     */
+bool slr_driver::undo_last_properties_change(void) {
+    // if cannot undo
+    if (!can_undo_properties) {
+        // set the error state
+        error_check = true;
+        error_msg = "Warning: There are no previous properties yet.";
+        return false;
+    }
+    // define a properties map for previously only writable
+    JSONPropertyMap writable_props;
+    // for properties in previous
+    for (const auto & pair : (*prev_available_settings)) {
+        // if the property waas writable
+        if (pair.second.writable) {
+            writable_props[pair.first] = pair.second;
+        }
+    }
+    // attempt to set the properties
+    return set_properties(writable_props);
+}
+
+/**
+ * @brief set_properties - given a property map, sets the property in the camera if the property
+ * is writable.
+ * @param props : the map of properties
+ * @return bool : true id successful, otherwise false
+ */
+bool slr_driver::set_properties(JSONPropertyMap & props) {
+    // initialise the error check
+    error_check = false;
+    error_msg = "";
+    // the number of properties loaded
+    int32_t nprop = 0;
+    // the porperty list raw
+    SCRSDK::CrDeviceProperty * prop_list = nullptr;
+    // get the properties
+    SCRSDK::CrError status = SCRSDK::GetDeviceProperties(m_device_handle, &prop_list, &nprop);
+    // ifthe property load failed
+    if (CR_FAILED(status)) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: While setting properties, failed to get device properties.\n";
+        return false;
+    }
+    // make sure the property list is not null
+    if (prop_list == nullptr) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: While setting properties, the device returned a null properties list.\n";
+        return false;
+    }
+    // define a code property map
+    std::map<uint32_t, SCRSDK::CrDeviceProperty*> property_map;
+    // for each property in the list
+    for (int32_t i = 0; i < nprop; i++) {
+        // get the code
+        uint32_t code = prop_list[i].GetCode();
+        // set in map
+        property_map[code] = &prop_list[i];
+    }
+    // for each property to be set
+    for (const auto& pair : props) {
+        // get the property code
+        uint32_t code = reverse_code_lookup(enumMap, pair.first, string_to_key);
+        // make sure the code is defined
+        if (code != 0 && property_map.find(code) != property_map.end()) {
+            // get the SDK property
+            SCRSDK::CrDeviceProperty * sdk_prop = property_map[code];
+            // if the property is still wrtiable
+            if (sdk_prop->IsSetEnableCurrentValue()) {
+                // define a device property for setting
+                SCRSDK::CrDeviceProperty set_prop;
+                // set the code
+                set_prop.SetCode(code);
+                // the value
+                set_prop.SetCurrentValue((CrInt64u)pair.second.value);
+                // set the value type
+                set_prop.SetValueType(sdk_prop->GetValueType());
+                // set the property in the camera
+                SCRSDK::CrError err = SCRSDK::SetDeviceProperty(m_device_handle, &set_prop);
+                // ifthe property set failed
+                if (CR_FAILED(status)) {
+                    // set the error state
+                    error_check = true;
+                    error_msg += "Failed to set property called " + pair.first + "; ";
+                }
+            } else {
+                // set the error state
+                error_check = true;
+                error_msg += "Property called " + pair.first + " was not writable; ";
+            }
+        } else {
+            // set the error state
+            error_check = true;
+            error_msg += "Could not find property code for " + pair.first + "; ";
+        }
+    }
+    // return the error state
+    return !error_check;
+}
+
+void slr_driver::OnConnected(SCRSDK::DeviceConnectionVersioin version) {
     m_connected.store(true);
     // call the reconnect callback if not null
     if (did_disconnect && on_reconnect_callback != nullptr) on_reconnect_callback();

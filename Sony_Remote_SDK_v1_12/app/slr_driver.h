@@ -89,7 +89,7 @@ json propertyToJson(const Property& property);
 bool test_camera_pid(std::string pid);
 
 // Define the callback function type
-typedef void (*CallbackType)(void);
+typedef std::function<void(void)> CallbackType;
 // define the properties map
 typedef std::map<std::string, Property> JSONPropertyMap;
 typedef std::map<SCRSDK::CrDevicePropertyCode, Property> PropertyMap;
@@ -164,6 +164,14 @@ public:
     bool load_properties_min(void);
 
     /**
+     * @brief set_properties - given a property map, sets the property in the camera if the property
+     * is writable.
+     * @param props : the map of properties
+     * @return bool : true id successful, otherwise false
+     */
+    bool set_properties(JSONPropertyMap & props);
+
+    /**
      * @brief get_selected_properties_as_json - returns a property list of selected properties
      * according to the JSON schema at (./uml/camera_properties_json_schema.png), and for the
      * properties:
@@ -182,6 +190,13 @@ public:
      * @return JSONPropertyMap : the property map
      */
     JSONPropertyMap * get_selected_properties_as_json(void);
+
+    /**
+     * @brief undo_last_properties_change - restores the previous property settings if
+     * the property settings can be undone.
+     * @return bool : true is successful, otherwise false
+     */
+    bool undo_last_properties_change(void);
 
     /**
      * @brief on_disconnected_callback - set the callback function that executes whenever
@@ -230,6 +245,10 @@ private:
     CallbackType on_reconnect_callback;
     // the available settings JSON string
     JSONPropertyMap * available_settings;
+    // the previous set of properties
+    JSONPropertyMap * prev_available_settings;
+    // a can undo properties variable
+    bool can_undo_properties;
     // the property enum to name map
     std::map<uint32_t, std::string> enumMap;
     // make the property code map

@@ -81,6 +81,18 @@ public:
      */
     bool publish_live_view(void);
 
+    /**
+     * @brief camera_disconnected_callback - the callback executed by the camera SDK if the camera
+     * becomes disconnected.
+     */
+    void camera_disconnected_callback(void);
+
+    /**
+     * @brief camera_reconnected_callback - the callback executed by the camera SDK if the camera
+     * becomes reconnected.
+     */
+    void camera_reconnected_callback(void);
+
 private:
     // the local ROS node handle reference
     ros::NodeHandle * this_nh;
@@ -110,6 +122,8 @@ private:
     ros::Timer liveview_timer;
     // the camera reconnect timer event
     ros::Timer reconnect_timer;
+    // the reconnection indication variable
+    bool is_camera_reconnecting;
 
     /**
      * @brief liveview_timer_callback - the callback function for processing live-view image
@@ -118,9 +132,8 @@ private:
     void liveview_timer_callback(const ros::TimerEvent&);
 
     /**
-     * @brief camera_reconnect_callback - the callback function that attempts a reconnection with
-     * the camera if the connectio nis lost.
+     * @brief camera_timed_reconnect_callback - the callback function that attempts a reconnection with
+     * the camera if the connection is lost.
      */
-    void camera_reconnect_callback(const ros::TimerEvent&);
-
+    void camera_timed_reconnect_callback(const ros::TimerEvent&);
 };
