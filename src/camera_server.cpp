@@ -175,6 +175,9 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
 * @param goal : a pointer to the setting-action goal
 */
 void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalConstPtr & goal) {
+    // initialise the settings result
+    camera_setting_result.error = "";
+    camera_setting_result.config = "";
     // if the camera is reconnecting
     if (is_camera_reconnecting) {
         // the error message
@@ -185,8 +188,18 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
     }
     // get the goal command
     std::string goal_command = goal->command;
-    // parse the json
-    json config_list = json::parse(goal->data);
+    json config_list;
+    // try to get config list
+    try {
+        config_list = json::parse(goal->data);
+        // do something with config_list
+    } catch (const json::parse_error& e) {
+        // the error message
+        camera_setting_result.error = "Error parsing JSON: " + std::string(e.what()) + ".";
+        // send the result aborted
+        settings_server->setAborted(camera_setting_result);
+        return;
+    }
     // if not an object
     if (!config_list.is_object()) {
         // the error message
@@ -200,7 +213,7 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
         // if properties
         if (config_list.begin().key() == "properties") {
             // get the value
-            std::string json_val = config_list["properties"];
+            std::string json_val = config_list["properties"].dump();
             // if getting all properties
             if (json_val == "all") {
                 // return a list of camera setting commands
@@ -231,15 +244,18 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
         // if properties
         if (config_list.begin().key() == "properties") {
             // get the child properties as JSON string
-            std::string json_val = config_list["properties"];
-            // attept to set properties
-            if (!cam_man->set_camera_properties_json(json_val)) {
-                //
-            } else {
+            json json_val = config_list["properties"];
+            // attempt to set properties
+            if (cam_man->set_camera_properties_json(json_val)) {
                 // set success
                 camera_setting_result.config = cam_man->get_camera_properties_json();
                 // send success
                 settings_server->setSucceeded(camera_setting_result);
+            } else {
+                // the error message
+                camera_setting_result.error = *cam_man->get_error_message();
+                // send the result aborted
+                settings_server->setAborted(camera_setting_result);
             }
         } else {
             // the error message
@@ -249,6 +265,18 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
         }
 
     } else if (goal_command == "reset") {
+        // attempt to undo the properties
+        if (cam_man->undo_properties()) {
+            // set success with the current properties list
+            camera_setting_result.config = cam_man->get_camera_properties_json();
+            // send success
+            settings_server->setSucceeded(camera_setting_result);
+        } else {
+            // the error message
+            camera_setting_result.error = *cam_man->get_error_message();
+            // send the result aborted
+            settings_server->setAborted(camera_setting_result);
+        }
 
     } else {
         // the error message
@@ -256,72 +284,7 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
         // send the result aborted
         settings_server->setAborted(camera_setting_result);
     }
-
 }
-
-/*
-void received_setting(const cgras_messages::CameraSettingGoal::ConstPtr& goal)
-{
-    // take action for every command
-    // - reset the camera object
-    cgras_messages::CameraSettingFeedback action_state;
-    cgras_messages::CameraSettingResult result;
-    if (!use_camera_)
-    {
-        result.error = "The camera option is disabled";
-        action_server_setting_->setAborted(result);
-        return;
-    }
-    if (controller_ == nullptr)
-    {
-        result.error = "The camera node is in simulation mode";
-        action_server_setting_->setAborted(result);
-        return;
-    }
-    std::lock_guard<std::mutex> lock(camera_lock_);
-    try
-    {
-        if (!controller_->connectAttempt())
-        {
-            result.error = "The camera is disconnected";
-            action_server_setting_->setAborted(result);
-            return;
-        }
-        // GOAL: reset the camera
-        if (goal->command == "get")
-        {
-            std::vector<json> config_list = json::parse(goal->data).get_array();
-            std::map<std::string, std::string> config_dict = controller_->getConfigValues(config_list);
-            result.config = json::serialize(config_dict);
-            action_server_setting_->setSucceeded(result);
-        }
-        else if (goal->command == "set")
-        {
-            std::map<std::string, std::string> new_config = json::parse(goal->data).get_object();
-            _prev_config_ = controller_->setConfigValues(new_config);
-            result.config = json::serialize(_prev_config_);
-            action_server_setting_->setSucceeded(result);
-        }
-        else if (goal->command == "reset")
-        {
-            if (_prev_config_ != nullptr)
-            {
-                _prev_config_ = controller_->setConfigValues(*_prev_config_);
-            }
-            action_server_setting_->setSucceeded(result);
-        }
-    }
-    catch (std::exception& e)
-    {
-        result.error = e.what();
-        action_server_setting_->setAborted(result);
-    }
-    if (action_server_setting_->isActive())
-    {
-        action_server_setting_->setAborted(result);
-    }
-}
-*/
 
 /**
  * @brief refresh_live_view_image - requests a new live-view image from the camera and updates
@@ -363,6 +326,8 @@ bool camera_server::publish_live_view(void) {
  * publishing.
  */
 void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
+    // return if reconnecting
+    if (is_camera_reconnecting) return;
     // do basic test first
     if (!cam_man->is_camera_connected()) {
         // start the reconnect event
@@ -370,9 +335,6 @@ void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
         // stop the live-view
         liveview_timer.stop();
         ROS_INFO("LIVE VIEW STOPPED!");
-        return;
-    }
-    if (is_camera_reconnecting) {
         return;
     }
     // update the live-view image
@@ -396,6 +358,7 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
         liveview_timer.start();
         // no longer reconnecting
         is_camera_reconnecting = false;
+        ROS_INFO("LIVE VIEW STARTED!");
         return;
     }
     // release and try again

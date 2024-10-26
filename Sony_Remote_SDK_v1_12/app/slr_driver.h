@@ -192,6 +192,12 @@ public:
     JSONPropertyMap * get_selected_properties_as_json(void);
 
     /**
+     * @brief get_properties_json_object - return the property object
+     * @return
+     */
+    JSONPropertyMap * get_properties_json_object(void) { return available_settings; }
+
+    /**
      * @brief undo_last_properties_change - restores the previous property settings if
      * the property settings can be undone.
      * @return bool : true is successful, otherwise false
@@ -388,10 +394,16 @@ public:
     /**
      * @brief set_camera_properties_json - given a JSON string of properties, sets the
      * camera properties
-     * @param props : JSON string of properties
+     * @param props : JSON of properties
      * @return bool : true on success, otherwise false
      */
-    bool set_camera_properties_json(std::string & props);
+    bool set_camera_properties_json(json & props);
+
+    /**
+     * @brief undo_properties - attempts to undo the most recent property change.
+     * @return bool : true if successful, false otherwise
+     */
+    bool undo_properties(void);
 
 
 private:

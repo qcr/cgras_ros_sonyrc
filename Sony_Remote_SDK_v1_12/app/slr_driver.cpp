@@ -433,7 +433,7 @@ std::string camera_connection_manager::get_camera_properties_json(void) {
  */
 bool camera_connection_manager::does_camera_have_property(std::string & prop) {
     // get the property map
-    JSONPropertyMap * all_props = the_camera->get_selected_properties_as_json();
+    JSONPropertyMap * all_props = the_camera->get_properties_json_object();
     // if the key exists
     return all_props->count(prop) > 0;
 }
@@ -467,17 +467,15 @@ std::string camera_connection_manager::get_camera_properties_json(std::string & 
  * @param props : JSON string of properties
  * @return bool : true on success, otherwise false
  */
-bool camera_connection_manager::set_camera_properties_json(std::string & props) {
+bool camera_connection_manager::set_camera_properties_json(json & props) {
     // set the current error check
     error_check = false;
     // set the current error message
     error_msg = "";
-    // parse the string to JSON
-    json j_props = json::parse(props);
     // define a property map
     JSONPropertyMap prop_map;
     // for each property
-    for (auto& prop : j_props.items()) {
+    for (auto& prop : props.items()) {
         // define a property object
         Property p;
         // get the property as JSON
@@ -487,8 +485,28 @@ bool camera_connection_manager::set_camera_properties_json(std::string & props) 
         // set in the property map
         prop_map[prop.key()] = p;
     }
-    // set the properties inthe camera
+    // set the properties in the camera
     if (!the_camera->set_properties(prop_map)) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return false;
+    }
+    return true;
+}
+
+/**
+ * @brief undo_properties - attempts to undo the most recent property change.
+ * @return bool : true if successful, false otherwise
+ */
+bool camera_connection_manager::undo_properties(void) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // set the properties inthe camera
+    if (!the_camera->undo_last_properties_change()) {
         // set the current error check
         error_check = false;
         // set the current error message
@@ -978,6 +996,7 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
         uint32_t code = reverse_code_lookup(enumMap, pair.first, string_to_key);
         // make sure the code is defined
         if (code != 0 && property_map.find(code) != property_map.end()) {
+            cli::tout << "Processing properties " << pair.first << " " << code << "\n";
             // get the SDK property
             SCRSDK::CrDeviceProperty * sdk_prop = property_map[code];
             // if the property is still wrtiable
