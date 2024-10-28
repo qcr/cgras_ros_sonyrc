@@ -996,7 +996,6 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
         uint32_t code = reverse_code_lookup(enumMap, pair.first, string_to_key);
         // make sure the code is defined
         if (code != 0 && property_map.find(code) != property_map.end()) {
-            cli::tout << "Processing properties " << pair.first << " " << code << "\n";
             // get the SDK property
             SCRSDK::CrDeviceProperty * sdk_prop = property_map[code];
             // if the property is still wrtiable
