@@ -46,10 +46,10 @@ protected:
         client->waitForResult();
 
         auto result = client->getResult();
-        if (result) {
+        if (result && result->error == "") {
             Json::Reader reader;
             Json::Value response;
-            reader.parse(result->result_data, response);
+            reader.parse(result->config, response);
 
             for (const auto& prop : required_properties) {
                 if (!response["properties"][prop]["writable"].asBool()) {

@@ -14,6 +14,8 @@
 #include "CameraDevice.h"
 #include "ConnectionInfo.h"
 #include "Text.h"
+#include <filesystem>
+namespace fs = std::filesystem;
 
 using json = nlohmann::json;
 
@@ -90,6 +92,7 @@ bool test_camera_pid(std::string pid);
 
 // Define the callback function type
 typedef std::function<void(void)> CallbackType;
+typedef std::function<void(std::string)> CallbackStringType;
 // define the properties map
 typedef std::map<std::string, Property> JSONPropertyMap;
 typedef std::map<SCRSDK::CrDevicePropertyCode, Property> PropertyMap;
@@ -142,6 +145,13 @@ public:
      * @brief flush_log_data - flushes the log data stream.
      */
     void flush_log_data(void) { tout_stream.flush(); }
+
+    /**
+     * @brief set_save_path - sets the camera save-info to download files to the given path.
+     * @param path : The file path
+     * @return bool : true if successful and false otherwise
+     */
+    bool set_save_path(std::string & path);
 
     /**
      * @brief update_liveview_image - updates the internal liveview image frame.
@@ -218,19 +228,57 @@ public:
      */
     void on_reconnected_callback(CallbackType cb) { on_reconnect_callback = cb; }
 
+    /**
+     * @brief on_file_download_callback - set the callback function that executes whenever
+     * the camera downloads a snap-shot image.
+     * @param cb : the callback function of type CallbackStringType
+     */
+    void on_file_download_callback(CallbackStringType cb) { on_file_download = cb; }
+
     //////// functions overridden from cli::CameraDevice //////////
 
-    // Try to connect to the device
+    /**
+     * @brief connect - overloaded from cli::CameraDevice - connects to the camera device.
+     * @param openMode : either SCRSDK::CrSdkControlMode_Remote or SCRSDK::CrSdkControlMode_ContentsTransfer
+     * @param reconnect : either SCRSDK::CrReconnecting_OFF or SCRSDK::CrReconnecting_ON
+     * @return bool : true if successful and false otherwise
+     */
     bool connect(SCRSDK::CrSdkControlMode openMode, SCRSDK::CrReconnectingSet reconnect);
 
-    // Disconnect from the device
+    /**
+     * @brief disconnect - overloaded from cli::CameraDevice - disconnects the camera device.
+     * @return bool : true if successful and false otherwise
+     */
     bool disconnect();
 
+    /**
+     * @brief OnConnected - overloaded from cli::CameraDevice - callback when this->connect(...)
+     * is called.
+     * @param version
+     */
     void OnConnected(SCRSDK::DeviceConnectionVersioin version);
 
+    /**
+     * @brief OnDisconnected - overloaded from cli::CameraDevice - callback when this->disconnect()
+     * is called.
+     * @param error : the error state causing the disconnect
+     */
     void OnDisconnected(CrInt32u error);
 
+    /**
+     * @brief OnWarning - overloaded from cli::CameraDevice - callback whenever there is a warning,
+     * for example, the camera is reconnecting.
+     * @param warning
+     */
     void OnWarning(CrInt32u warning);
+
+    /**
+     * @brief OnCompleteDownload - overloaded from cli::CameraDevice - the callback that notifies the
+     * completion of a file download
+     * @param filename : the file path
+     * @param type : the file type
+     */
+    void OnCompleteDownload(CrChar* filename, CrInt32u type);
 
 private:
     // the error check
@@ -239,6 +287,8 @@ private:
     std::stringstream tout_stream;
     // the current error message
     std::string error_msg;
+    // the file save path
+    std::string save_path;
     // the image data block for getting liveview
     SCRSDK::CrImageDataBlock * liveview_data_block;
     // the liveview image buffer
@@ -249,6 +299,8 @@ private:
     CallbackType on_disconnect_callback;
     // the on reconnect callback
     CallbackType on_reconnect_callback;
+    // the on image download callback
+    CallbackStringType on_file_download;
     // the available settings JSON string
     JSONPropertyMap * available_settings;
     // the previous set of properties
@@ -362,12 +414,25 @@ public:
     bool update_live_view_image(void);
 
     /**
+     * @brief take_snap_shot - takes a snap-shot using timed auto-focus.
+     * @return bool : true if successful and false otherwise.
+     */
+    bool take_snap_shot(void);
+
+    /**
      * @brief set_connection_state_callbacks - sets the callback functions that respond
      * whenever the camera device diconnects and then reconnects.
      * @param on_discon : The callback conveys diconnection state
      * @param on_conn : the callback that conveys the reconnection state
      */
     void set_connection_state_callbacks(CallbackType on_discon, CallbackType on_conn);
+
+    /**
+     * @brief set_snap_shot_file_download_callback - ets the callback functions that respond
+     * whenever the camera device takes a snap-shot and produces a file download.
+     * @param on_downld : the callback that conveys the file download path
+     */
+    void set_snap_shot_file_download_callback(CallbackStringType on_downld);
 
     /**
      * @brief get_camera_properties_json - gets the camera properties as a JSON string

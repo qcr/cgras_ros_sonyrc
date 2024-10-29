@@ -12,6 +12,8 @@
 #include <cgras_messages/CameraSettingAction.h>
 #include <nlohmann/json.hpp>
 #include "slr_driver.h"
+#include <filesystem>
+namespace fs = std::filesystem;
 
 
 using json = nlohmann::json;
@@ -93,21 +95,26 @@ public:
      */
     void camera_reconnected_callback(void);
 
+    /**
+     * @brief camera_snap_shot_file_callback - the callback executed by the camera SDK when the camera
+     * downloads a snap-shot image file.
+     * @param filepath
+     */
+    void camera_snap_shot_file_callback(std::string filepath);
+
 private:
     // the local ROS node handle reference
     ros::NodeHandle * this_nh;
     // the camera connection manager
     camera_connection_manager * cam_man;
+    // the RAM Drive path for snap-shots
+    std::string ram_path;
     // the action snap server
     camera_snap_action * snap_server;
     // the settings server
     camera_setting_action * settings_server;
-    // the camera snap feedback variable
-    cgras_messages::SnapFeedback camera_snap_feedback;
     // the camera snap result variable
     cgras_messages::SnapResult camera_snap_result;
-    // the camera setting feedback variable
-    cgras_messages::CameraSettingFeedback camera_setting_feedback;
     // the camera setting result variable
     cgras_messages::CameraSettingResult camera_setting_result;
     // the live-view image transport
@@ -118,6 +125,8 @@ private:
     image_transport::Publisher live_view_publisher;
     // the most recent live-view image
     sensor_msgs::ImagePtr the_live_view_image;
+    // the current snap goal
+    cgras_messages::SnapGoalConstPtr curr_goal;
     // the liveview timer event
     ros::Timer liveview_timer;
     // the camera reconnect timer event

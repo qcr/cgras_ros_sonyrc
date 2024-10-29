@@ -16,7 +16,7 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     std::string liveview_top;
     // the live-view rate
     double liveview_rate = 15.0;
-    // the camera reconnect rate
+    // the camera reconnect rate ram_path
     double camera_reconnect_rate = 0.5;
 
     if (!ros::param::get("snap_topic", snap_top) ) {
@@ -38,6 +38,11 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     if (!ros::param::get("camera_reconnect_rate", camera_reconnect_rate)) {
         camera_reconnect_rate = 0.5;
         ROS_INFO("Failed to load camera_reconnect_rate from the parameter server, using %f instead.", camera_reconnect_rate);
+    }
+    if (!ros::param::get("ram_path", ram_path)) {
+        // get the current working path
+        ram_path = fs::current_path().native();
+        ROS_INFO("Failed to load ram_path from the parameter server, using %s instead.", ram_path.c_str());
     }
     // create the snap service
     snap_server = new camera_snap_action(*this_nh, snap_top,
@@ -72,6 +77,8 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     reconnect_timer.start();
     // the camera is reconnecting
     is_camera_reconnecting = true;
+    // set the current goal variable
+    curr_goal = nullptr;
 }
 
 camera_server::~camera_server(void) {
@@ -128,6 +135,9 @@ bool camera_server::connect_to_camera(void) {
     // set the camera callbacks
     cam_man->set_connection_state_callbacks(std::bind(&camera_server::camera_disconnected_callback, this),
                                             std::bind(&camera_server::camera_reconnected_callback, this));
+    // set the file download callback
+    cam_man->set_snap_shot_file_download_callback(std::bind(&camera_server::camera_snap_shot_file_callback,
+                                                            this, std::placeholders::_1));
     // return the success state
     return true;
 }
@@ -147,21 +157,31 @@ void camera_server::release_the_camera(void) {
  * @param goal : a pointer to the snap-action goal
  */
 void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal) {
+    // initialise the settings result
+    camera_snap_result.error = "";
+    camera_snap_result.metadata = "";
     // if the camera is reconnecting
     if (is_camera_reconnecting) {
         // the error message
-        camera_setting_result.error = "Error: The camera is reconnecting, please try again later.";
+        camera_snap_result.error = "Error: The camera is reconnecting, please try again later.";
         // send the result aborted
-        settings_server->setAborted(camera_setting_result);
+        snap_server->setAborted(camera_snap_result);
         return;
     }
     // get the goal command
     std::string goal_command = goal->command;
     // if the command is to capture an image
     if (goal_command == "capture") {
-
-    } else if (goal_command == "reset") { // if the command is to reset
-
+        // get a reference to the goal
+        curr_goal = goal;
+        //if snap shot fails
+        if (!cam_man->take_snap_shot()) {
+            // set error message
+            camera_snap_result.error = "Error: Camera failed to capture a snap-shot image. ";
+            camera_snap_result.error += *cam_man->get_error_message();
+            // send the result aborted
+            snap_server->setAborted(camera_snap_result);
+        }
     } else {
         // set error message
         camera_snap_result.error = "Warning: The " + goal_command + " command is either malformed or not implemented.";
@@ -398,4 +418,50 @@ void camera_server::camera_reconnected_callback(void) {
     liveview_timer.start();
     // indicating the camera is connected
     is_camera_reconnecting = false;
+}
+
+/**
+ * @brief camera_snap_shot_file_callback - the callback executed by the camera SDK when the camera
+ * downloads a snap-shot image file.
+ * @param filepath
+ */
+void camera_server::camera_snap_shot_file_callback(std::string filepath) {
+    // the current goal should never be null
+    if (curr_goal == nullptr) {
+        // set error message
+        camera_snap_result.error = "Error: The goal was a nullptr in camera_snap_shot_file_callback.";
+        // send the result aborted
+        snap_server->setAborted(camera_snap_result);
+        return;
+    }
+    // get the tile coordinates
+    int32_t tile_x = curr_goal->tile_x;
+    int32_t tile_y = curr_goal->tile_y;
+    // get the grid coordinates
+    int32_t grid_x = curr_goal->grid_x;
+    int32_t grid_y = curr_goal->grid_y;
+    // get the tank id
+    int32_t tank_id = curr_goal->tank_id;
+
+    json metadata = {
+        {"success", true},
+        //{"metadata_only", send_metadata_only}, // Assuming send_metadata_only is defined elsewhere in your code
+        //{"path", actual_path},                 // Assuming actual_path is a string or compatible type
+        //{"original_filename", original_filename}, // Assuming original_filename is a string or compatible type
+        //{"suffix", suffix},                    // Assuming suffix is a string or compatible type
+        {"length", 0},
+        {"tile_x", tile_x},               // Assuming goal is an object with tile_x, tile_y, grid_x, and grid_y attributes
+        {"tile_y", tile_y},
+        {"grid_x", grid_x},
+        {"grid_y", grid_y}
+    };
+    // if there was a preempt request
+    if (snap_server->isPreemptRequested()) {
+        // send the preempt result
+        ROS_INFO("snap goal: preemption received");
+        snap_server->setPreempted(camera_snap_result);
+    } else {
+        // send the success result
+        snap_server->setSucceeded(camera_snap_result);
+    }
 }

@@ -326,6 +326,14 @@ bool camera_connection_manager::connect_selected_camera(void) {
 }
 
 /**
+ * @brief take_snap_shot - takes a snap-shot using timed auto-focus.
+ * @return bool : true if successful and false otherwise.
+ */
+bool camera_connection_manager::take_snap_shot(void) {
+    return false;
+}
+
+/**
  * @brief update_live_view_image - get the latest live-view image from the camera
  * @return bool : true is successful and false otherwise.
  * @pre this->connect_selected_camera(void)
@@ -405,6 +413,19 @@ void camera_connection_manager::set_connection_state_callbacks(CallbackType on_d
         the_camera->on_disconnected_callback(on_discon);
         // set the reconnection callback
         the_camera->on_reconnected_callback(on_conn);
+    }
+}
+
+/**
+ * @brief set_snap_shot_file_download_callback - ets the callback functions that respond
+ * whenever the camera device takes a snap-shot and produces a file download.
+ * @param on_downld : the callback that conveys the file download path
+ */
+void camera_connection_manager::set_snap_shot_file_download_callback(CallbackStringType on_downld) {
+    // if the camera has been created
+    if (the_camera != nullptr) {
+        // set hte callback function
+        the_camera->on_file_download_callback(on_downld);
     }
 }
 
@@ -527,6 +548,9 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     error_msg = "";
     // redirect parent's cli::tout
     cli::set_ostream(tout_stream);
+    // set the default file path
+    cli::text path = fs::current_path().native();
+    save_path = path.data();
     // create the liveview data block
     liveview_data_block = new SCRSDK::CrImageDataBlock();
     // initialise the size
@@ -539,6 +563,8 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     on_disconnect_callback = nullptr;
     // initialise the on reconnect callback
     on_reconnect_callback = nullptr;
+    // initialise the on file download callback
+    on_file_download = nullptr;
     // initialise the available settings json
     available_settings = new JSONPropertyMap();
     // initialise the available settings json
@@ -562,6 +588,27 @@ slr_driver::~slr_driver(void) {
         // delete the buffer
         delete [] liveview_buffer;
     }
+}
+
+/**
+ * @brief set_save_path - sets the camera save-info to download files to the given path.
+ * @param path : The file path
+ * @return bool : true if successful and false otherwise
+ */
+bool slr_driver::set_save_path(std::string & path) {
+    // set the error check
+    error_check = false;
+    error_msg = "";
+    // set the save info via the SDK
+    auto save_status = SCRSDK::SetSaveInfo(m_device_handle, const_cast<cli::text_char*>(path.c_str()),
+                                           const_cast<cli::text_char*>(std::string("").c_str()), -1);
+    // if the setting failed
+    if (CR_FAILED(save_status)) {
+        error_check = false;
+        error_msg = "Error: Failed to set path " + path + " to the camera save info.";
+        return false;
+    }
+    return true;
 }
 
 /**
@@ -652,7 +699,8 @@ bool slr_driver::connect(SCRSDK::CrSdkControlMode openMode, SCRSDK::CrReconnecti
         m_userPassword.clear();
         return false;
     }
-    set_save_info();
+    // set the save path for file downloads from the camera
+    set_save_path(save_path);
     return true;
 }
 
@@ -1039,6 +1087,31 @@ void slr_driver::OnConnected(SCRSDK::DeviceConnectionVersioin version) {
     did_disconnect = false;
     cli::text id(this->get_id());
     cli::tout << "Connected to " << m_info->GetModel() << " (" << id.data() << ")\n";
+}
+
+/**
+ * @brief OnCompleteDownload - overloaded from cli::CameraDevice - the callback that notifies the
+ * completion of a file download
+ * @param filename : the file path
+ * @param type : the file type
+ */
+void slr_driver::OnCompleteDownload(CrChar* filename, CrInt32u type) {
+    // get the file path and name as text
+    cli::text file(filename);
+    // select the file type
+    switch (type) {
+    case SCRSDK::CrDownloadSettingFileType_None:
+        if (on_file_download != nullptr) {
+            // call the callback
+            on_file_download(std::string(file.data()));
+        }
+        break;
+    case SCRSDK::CrDownloadSettingFileType_Setup:
+        cli::tout << "Complete download. Camera Setting File: " << file.data() << '\n';
+        break;
+    default:
+        break;
+    }
 }
 
 void slr_driver::OnDisconnected(CrInt32u error) {

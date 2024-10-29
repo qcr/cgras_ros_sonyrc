@@ -30,6 +30,8 @@ find_package(catkin REQUIRED COMPONENTS
 find_package(OpenCV 4 REQUIRED)
 # Find the nlohmann/json library
 find_package(nlohmann_json REQUIRED)
+# Find JSONCpp
+find_package(jsoncpp REQUIRED)
 #find_package(PkgConfig REQUIRED)
 #    pkg_check_modules(libusb REQUIRED libusb)
 
@@ -143,12 +145,20 @@ include_directories(
   ${catkin_INCLUDE_DIRS}
   ${OpenCV_INCLUDE_DIRS}
   ${nlohmann_json_INCLUDE_DIRS}
+  ${jsoncpp_INCLUDE_DIRS}
 )
 
 ## Declare a C++ library
 # add_library(${PROJECT_NAME}
 #   src/${PROJECT_NAME}/cgras_ros_sonyrc.cpp
 # )
+
+if(CATKIN_ENABLE_TESTING)
+    catkin_add_gtest(camera_settings_test ./unit_tests/camera_settings_test.cpp)
+    catkin_add_gtest(Camera_setting_dependency_test ./unit_tests/Camera_setting_dependency_test.cpp)
+    target_link_libraries(camera_settings_test ${catkin_LIBRARIES} jsoncpp)
+    target_link_libraries(Camera_setting_dependency_test ${catkin_LIBRARIES} jsoncpp)
+endif()
 
 ## Add cmake target dependencies of the library
 ## as an example, code may need to be generated before libraries
