@@ -49,6 +49,30 @@ public:
     /**
      * @brief camera_snap_cb - the camera snap action callback method
      * @param goal : a pointer to the snap-action goal
+     * @startuml
+        participant Client      as Foo
+        participant "Snap Action Server" as Foo1
+        participant "Camera Driver" as Foo2
+        entity    "Sony Camera"     as Foo3
+        Foo ->> Foo1 : Send goal("capture")
+        Foo1 ->> Foo2 : take_snap_shot()
+        Foo2 <<->> Foo3 : test_auto_focus()
+        alt test_auto_focus() = false
+          Foo1 <<- Foo2 : Fail return Error
+          Foo <<- Foo1 : Send abort(Error)
+        else test_auto_focus() = true
+            Foo2 ->> Foo3 : shutter_half_press_down()
+            loop "estimate_focus_acquisition_time()"\nConditions:\n diff(measure_focus_performance()) < threshold \n or N times
+              Foo2 <<->> Foo3: update_live_view_image()
+            end
+            Foo2 ->> Foo3 : shutter_full_press_down()
+            Foo2 ->> Foo2 : sleep(exposure_time)
+            Foo2 ->> Foo3 : shutter_full_press_up()
+            Foo2 <<- Foo3 : OnCompleteDownload() : callback
+            Foo1 <<- Foo2 : camera_snap_shot_file_callback()
+            Foo <<- Foo1 : Send result(Image, Metadata)
+        end
+       @enduml
      */
     void camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal);
 
@@ -56,16 +80,16 @@ public:
      * @brief camera_setting_cb - The camers setting cation callback method
      * @param goal : a pointer to the setting-action goal
      * @startuml
-     * participant Client      as Foo
-     * participant "Setting Action Server" as Foo1
-     * participant "Camera Driver" as Foo2
-     * entity    "Sony Camera"     as Foo3
-     * Foo ->> Foo1 : Send goal("{"List": "Settings"}")
-     * Foo1 ->> Foo2 : get_available_settings()
-     * Foo2 <<->> Foo3 : load_properties()
-     * Foo1 <<- Foo2 : Return std::map<std::string, std::string>
-     * Foo <<- Foo1 : Send result("{"Settings": {...}}")
-     * @enduml
+        participant Client      as Foo
+        participant "Setting Action Server" as Foo1
+        participant "Camera Driver" as Foo2
+        entity    "Sony Camera"     as Foo3
+        Foo ->> Foo1 : Send goal("{"List": "Settings"}")
+        Foo1 ->> Foo2 : get_available_settings()
+        Foo2 <<->> Foo3 : load_properties()
+        Foo1 <<- Foo2 : Return std::map<std::string, std::string>
+        Foo <<- Foo1 : Send result("{"Settings": {...}}")
+       @enduml
      */
     void camera_setting_cb(const cgras_messages::CameraSettingGoalConstPtr & goal);
 

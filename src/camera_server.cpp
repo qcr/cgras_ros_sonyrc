@@ -160,6 +160,8 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
     // initialise the settings result
     camera_snap_result.error = "";
     camera_snap_result.metadata = "";
+    // make sure the live-view via timer callback is stopped
+    liveview_timer.stop();
     // if the camera is reconnecting
     if (is_camera_reconnecting) {
         // the error message
@@ -426,6 +428,8 @@ void camera_server::camera_reconnected_callback(void) {
  * @param filepath
  */
 void camera_server::camera_snap_shot_file_callback(std::string filepath) {
+    // make sure the live-view is restarted
+    liveview_timer.start();
     // the current goal should never be null
     if (curr_goal == nullptr) {
         // set error message
@@ -434,6 +438,25 @@ void camera_server::camera_snap_shot_file_callback(std::string filepath) {
         snap_server->setAborted(camera_snap_result);
         return;
     }
+    // load the image
+    cv::Mat cv_image = cv::imread(filepath, cv::IMREAD_COLOR);
+
+    // Check if the image was loaded successfully
+    if (cv_image.empty()) {
+        // set error message
+        camera_snap_result.error = "Error: Could not load image from file path: " + filepath + " .";
+        // send the result aborted
+        snap_server->setAborted(camera_snap_result);
+        return;
+    }
+    // define a cv image bridge
+    cv_bridge::CvImage cv_bridge_image;
+    // Set encoding and image data
+    cv_bridge_image.encoding = "bgr8";
+    cv_bridge_image.image = cv_image;
+    // set the return image
+    camera_snap_result.image = *(cv_bridge_image.toImageMsg());
+
     // get the tile coordinates
     int32_t tile_x = curr_goal->tile_x;
     int32_t tile_y = curr_goal->tile_y;
@@ -442,19 +465,17 @@ void camera_server::camera_snap_shot_file_callback(std::string filepath) {
     int32_t grid_y = curr_goal->grid_y;
     // get the tank id
     int32_t tank_id = curr_goal->tank_id;
-
+    // define the return meta data
     json metadata = {
         {"success", true},
-        //{"metadata_only", send_metadata_only}, // Assuming send_metadata_only is defined elsewhere in your code
-        //{"path", actual_path},                 // Assuming actual_path is a string or compatible type
-        //{"original_filename", original_filename}, // Assuming original_filename is a string or compatible type
-        //{"suffix", suffix},                    // Assuming suffix is a string or compatible type
-        {"length", 0},
-        {"tile_x", tile_x},               // Assuming goal is an object with tile_x, tile_y, grid_x, and grid_y attributes
+        {"tank_id", tank_id},
+        {"tile_x", tile_x},
         {"tile_y", tile_y},
         {"grid_x", grid_x},
         {"grid_y", grid_y}
     };
+    // set the meta data
+    camera_snap_result.metadata = metadata.dump();
     // if there was a preempt request
     if (snap_server->isPreemptRequested()) {
         // send the preempt result

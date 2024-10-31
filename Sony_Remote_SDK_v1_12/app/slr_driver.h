@@ -8,6 +8,8 @@
 #include <iomanip>
 #include <cstdlib>
 #include <vector>
+#include <thread>
+#include <chrono>
 #include <opencv2/opencv.hpp>
 #include <nlohmann/json.hpp>
 #include "CRSDK/CameraRemote_SDK.h"
@@ -18,6 +20,7 @@
 namespace fs = std::filesystem;
 
 using json = nlohmann::json;
+using namespace std::chrono_literals;
 
 // A struct to represent each camera property
 struct Property {
@@ -213,6 +216,31 @@ public:
      * @return bool : true is successful, otherwise false
      */
     bool undo_last_properties_change(void);
+
+    /**
+     * @brief shutter_half_press_down - sets the shutter in half press down in auto focus.
+     * @pre camera must in AF mode
+     * @post must be succeeded by this->shutter_half_press_up();
+     */
+    void shutter_half_press_down(void);
+
+    /**
+     * @brief shutter_half_press_up - sets the shutter in half press up in auto focus.
+     * @pre camera must in AF mode and this->shutter_half_press_down() has been called.
+     */
+    void shutter_half_press_up(void);
+
+    /**
+     * @brief shutter_down - sets the shutter down in single snapshot.
+     * @post must be succeeded by this->shutter_up()
+     */
+    void shutter_down(void);
+
+    /**
+     * @brief shutter_up - sets the shutter up in single snapshot.
+     * @pre must succeed this->shutter_down()
+     */
+    void shutter_up(void);
 
     /**
      * @brief on_disconnected_callback - set the callback function that executes whenever
@@ -492,7 +520,57 @@ private:
     cv::Mat * live_view_image_gray;
     // applies Variance of the Laplacian method to compute focus performance
     double measure_focus_performance(void);
+    // Function to estimate focus acquisition time using ROS
+    double estimate_focus_acquisition_time(double focus_threshold = 0.01, int max_attempts = 100, double sample_delay_secs = 0.05);
 };
+
+
+/*
+#include <ros/ros.h>
+
+class camera_connection_manager {
+public:
+    // Existing method to get the focus measure of the current live-view image
+    double measure_focus_performance();
+
+    // Function to estimate focus acquisition time using ROS
+    double estimate_focus_acquisition_time(double focus_threshold = 0.01, int max_attempts = 100, double delay_seconds = 0.05);
+};
+
+double camera_connection_manager::estimate_focus_acquisition_time(double focus_threshold, int max_attempts, double delay_seconds) {
+    double previous_focus = 0.0;
+    int attempt = 0;
+
+    // Start timing
+    ros::Time start_time = ros::Time::now();
+
+    while (attempt < max_attempts) {
+        // Measure the current focus performance
+        double current_focus = measure_focus_performance();
+
+        // Calculate the change in focus
+        double focus_change = std::abs(current_focus - previous_focus);
+
+        // Check if focus change is below the threshold, indicating stabilization
+        if (focus_change < focus_threshold && attempt > 0) {
+            break; // Focus achieved
+        }
+
+        // Update previous focus measure and attempt count
+        previous_focus = current_focus;
+        attempt++;
+
+        // Wait for the specified delay before the next check
+        ros::Duration(delay_seconds).sleep();
+    }
+
+    // Calculate the elapsed time in seconds
+    double focus_time_seconds = (ros::Time::now() - start_time).toSec();
+
+    // Return the estimated focus acquisition time in milliseconds
+    return focus_time_seconds * 1000.0;
+}
+*/
 
 
 

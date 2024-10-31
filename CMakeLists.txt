@@ -155,9 +155,13 @@ include_directories(
 
 if(CATKIN_ENABLE_TESTING)
     catkin_add_gtest(camera_settings_test ./unit_tests/camera_settings_test.cpp)
-    catkin_add_gtest(Camera_setting_dependency_test ./unit_tests/Camera_setting_dependency_test.cpp)
+    catkin_add_gtest(camera_setting_dependency_test ./unit_tests/Camera_setting_dependency_test.cpp)
+    catkin_add_gtest(camera_snap_unit_test ./unit_tests/camera_snap_unit_test.cpp)
+    catkin_add_gtest(camera_snap_errors_unit_test ./unit_tests/camera_snap_errors_unit_test.cpp)
     target_link_libraries(camera_settings_test ${catkin_LIBRARIES} jsoncpp)
-    target_link_libraries(Camera_setting_dependency_test ${catkin_LIBRARIES} jsoncpp)
+    target_link_libraries(camera_setting_dependency_test ${catkin_LIBRARIES} jsoncpp)
+    target_link_libraries(camera_snap_unit_test ${catkin_LIBRARIES} jsoncpp)
+    target_link_libraries(camera_snap_errors_unit_test ${catkin_LIBRARIES} jsoncpp)
 endif()
 
 ## Add cmake target dependencies of the library

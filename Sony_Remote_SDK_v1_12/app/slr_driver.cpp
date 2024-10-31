@@ -330,7 +330,46 @@ bool camera_connection_manager::connect_selected_camera(void) {
  * @return bool : true if successful and false otherwise.
  */
 bool camera_connection_manager::take_snap_shot(void) {
-    return false;
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // load properties
+    if (!the_camera->load_properties_min()) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = "Error: Could not access the camera properties to determine AF mode.";
+        return false;
+    }
+    // get the available properties
+    JSONPropertyMap * props = the_camera->get_properties_json_object();
+    // test if AF mode is set
+    uint32_t af_mode = (*props)["focus_mode"].value;
+    // if the AF mode is not AF
+    if (af_mode > 4 || af_mode < 2) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = "Error: Camera is not in an AF mode but in (" + (*props)["focus_mode"].value_readable + ") mode.";
+        return false;
+    }
+    // set shutter to half button down
+    the_camera->shutter_half_press_down();
+    // block until the camera is in focus
+    double performance = estimate_focus_acquisition_time(0.1, 1000, 0.1);
+    // set the shutter full down
+    the_camera->shutter_down();
+    // Wait the exposure time
+    std::this_thread::sleep_for(std::chrono::duration<double>(0.035));
+    // shutter up
+    the_camera->shutter_up();
+    // wait a moment before releasing the half-press lock
+    std::this_thread::sleep_for(1s);
+    // release the half-press lock
+    the_camera->shutter_half_press_up();
+    // performance must be positive
+    return (performance >= 0.0);
 }
 
 /**
@@ -398,6 +437,47 @@ double camera_connection_manager::measure_focus_performance(void) {
     double variance = stddev[0] * stddev[0];
     // return the variance focus measure
     return variance;
+}
+
+// Function to estimate focus acquisition time using ROS
+double camera_connection_manager::estimate_focus_acquisition_time(double focus_threshold,
+                                                                  int max_attempts,
+                                                                  double sample_delay_secs) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // the previous focus measurement
+    double previous_focus = 0.0;
+    double focus_change = 0.0;
+    // the attempt counter
+    int attempt = 0;
+
+    while (attempt < max_attempts) {
+        // update the liveview image
+        if (!update_live_view_image()) {
+            return -1.0;
+        }
+        // Measure the current focus performance
+        double current_focus = measure_focus_performance();
+
+        // Calculate the change in focus
+        focus_change = std::abs(current_focus - previous_focus);
+
+        // Check if focus change is below the threshold, indicating stabilization
+        if ((focus_change < focus_threshold) && (attempt > 0)) {
+            break; // Focus achieved
+        }
+
+        // Update previous focus measure and attempt count
+        previous_focus = current_focus;
+        attempt++;
+
+        // Wait for the specified delay before the next check
+        std::this_thread::sleep_for(std::chrono::duration<double>(sample_delay_secs));
+    }
+    // return the performance
+    return focus_change;
 }
 
 /**
@@ -949,7 +1029,7 @@ bool slr_driver::load_properties_min(void) {
  *      Shutter Speed
  *      ISO
  *      F-Number
- *  Exposure (Compensation)
+ *      Exposure (Compensation)
  *      Aspect Ratio
  *      White Balance (Mode)
  *      Color Temperature
@@ -997,6 +1077,54 @@ bool slr_driver::undo_last_properties_change(void) {
     }
     // attempt to set the properties
     return set_properties(writable_props);
+}
+
+/**
+ * @brief shutter_half_press_down - sets the shutter in half press down in auto focus.
+ * @pre camera must in AF mode
+ * @post must be succeeded by this->shutter_full_press_up();
+ */
+void slr_driver::shutter_half_press_down(void) {
+    // Shutter Half Press down
+    SCRSDK::CrDeviceProperty prop;
+    prop.SetCode(SCRSDK::CrDevicePropertyCode::CrDeviceProperty_S1);
+    prop.SetCurrentValue(SCRSDK::CrLockIndicator::CrLockIndicator_Locked);
+    prop.SetValueType(SCRSDK::CrDataType::CrDataType_UInt16);
+    SCRSDK::SetDeviceProperty(m_device_handle, &prop);
+}
+
+/**
+ * @brief shutter_half_press_up - sets the shutter in half press up in auto focus.
+ * @pre camera must in AF mode and this->shutter_half_press_down() has been called.
+ */
+void slr_driver::shutter_half_press_up(void) {
+    // Shutter half press up
+    SCRSDK::CrDeviceProperty prop;
+    prop.SetCode(SCRSDK::CrDevicePropertyCode::CrDeviceProperty_S1);
+    prop.SetCurrentValue(SCRSDK::CrLockIndicator::CrLockIndicator_Unlocked);
+    prop.SetValueType(SCRSDK::CrDataType::CrDataType_UInt16);
+    SCRSDK::SetDeviceProperty(m_device_handle, &prop);
+}
+
+/**
+ * @brief shutter_down - sets the shutter down in single snapshot.
+ * @post must be succeeded by this->shutter_up()
+ */
+void slr_driver::shutter_down(void) {
+    // set the shutter down
+    SCRSDK::SendCommand(m_device_handle, SCRSDK::CrCommandId::CrCommandId_Release,
+                        SCRSDK::CrCommandParam::CrCommandParam_Down);
+
+}
+
+/**
+ * @brief shutter_up - sets the shutter up in single snapshot.
+ * @pre must succeed this->shutter_down()
+ */
+void slr_driver::shutter_up(void) {
+    // set the shutter up
+    SCRSDK::SendCommand(m_device_handle, SCRSDK::CrCommandId::CrCommandId_Release,
+                        SCRSDK::CrCommandParam::CrCommandParam_Up);
 }
 
 /**
