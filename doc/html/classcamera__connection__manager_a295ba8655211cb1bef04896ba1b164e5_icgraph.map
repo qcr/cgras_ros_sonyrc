@@ -1,0 +1,5 @@
+<map id="camera_connection_manager::is_sdk_initialised" name="camera_connection_manager::is_sdk_initialised">
+<area shape="rect" id="node1" title="is_sdk_initialised &#45; convenience method to test if the SDK was initialised." alt="" coords="240,39,455,80"/>
+<area shape="rect" id="node2" href="$classcamera__server.html#a04a661a084594eb72d114220a104383c" title="release_the_camera &#45; releases only the camera resources and the Sony SDK." alt="" coords="11,5,186,47"/>
+<area shape="rect" id="node3" href="$classcamera__server.html#a86778aace3cc75ccd9eae2b9147acc2f" title=" " alt="" coords="5,71,192,112"/>
+</map>

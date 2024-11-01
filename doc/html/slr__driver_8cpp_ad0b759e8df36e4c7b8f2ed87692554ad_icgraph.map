@@ -1,0 +1,5 @@
+<map id="reverse_code_lookup" name="reverse_code_lookup">
+<area shape="rect" id="node1" title="reverse_code_lookup &#45; Given a string that is the tranform of string values in the given code map,..." alt="" coords="440,13,600,39"/>
+<area shape="rect" id="node2" href="$classslr__driver.html#a9beddfd8ff953022f76a284e0e67e933" title="set_properties &#45; given a property map, sets the property in the camera if the property is writable." alt="" coords="208,13,392,39"/>
+<area shape="rect" id="node3" href="$classslr__driver.html#a4defa4bdb4d8bb5fd70af94b0206c408" title="undo_last_properties_change &#45; restores the previous property settings if the property settings can be..." alt="" coords="5,5,160,47"/>
+</map>

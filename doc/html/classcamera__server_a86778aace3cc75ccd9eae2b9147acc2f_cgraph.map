@@ -1,0 +1,5 @@
+<map id="camera_server::~camera_server" name="camera_server::~camera_server">
+<area shape="rect" id="node1" title=" " alt="" coords="5,39,192,80"/>
+<area shape="rect" id="node2" href="$classcamera__connection__manager.html#a295ba8655211cb1bef04896ba1b164e5" title="is_sdk_initialised &#45; convenience method to test if the SDK was initialised." alt="" coords="240,5,455,47"/>
+<area shape="rect" id="node3" href="$classcamera__connection__manager.html#a42492df3ade367a7bb07ea50e65e9a6f" title="release_sdk &#45; releases the SDK initialisation iff the SDK has been initialised." alt="" coords="240,71,455,112"/>
+</map>

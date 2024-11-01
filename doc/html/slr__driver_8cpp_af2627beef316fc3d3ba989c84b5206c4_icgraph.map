@@ -1,0 +1,5 @@
+<map id="format_exposure_bias_compensation" name="format_exposure_bias_compensation">
+<area shape="rect" id="node1" title=" " alt="" coords="500,5,667,47"/>
+<area shape="rect" id="node2" href="$classslr__driver.html#a32545a4b59be16596ec55aac594d95d6" title="load_properties_min &#45; loads a cut&#45;down set fo properties" alt="" coords="228,13,452,39"/>
+<area shape="rect" id="node3" href="$classslr__driver.html#add876782522d90e33bd315785c22c0a6" title="get_selected_properties_as_json &#45; returns a property list of selected properties according to the JSO..." alt="" coords="5,5,180,47"/>
+</map>

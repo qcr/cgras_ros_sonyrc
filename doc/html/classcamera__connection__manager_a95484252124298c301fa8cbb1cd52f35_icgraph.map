@@ -1,0 +1,8 @@
+<map id="camera_connection_manager::get_error_message" name="camera_connection_manager::get_error_message">
+<area shape="rect" id="node1" title="get_error_message &#45; return the most recent error message" alt="" coords="456,104,671,145"/>
+<area shape="rect" id="node2" href="$classcamera__server.html#a8f346f451824b5e59752df9b2a1dd283" title="camera_setting_cb &#45; The camers setting cation callback method" alt="" coords="231,5,407,47"/>
+<area shape="rect" id="node4" href="$classcamera__server.html#a8cd1a39765331bde616b525a7df9e70d" title="camera_snap_cb &#45; the camera snap action callback method" alt="" coords="231,71,407,112"/>
+<area shape="rect" id="node5" href="$classcamera__server.html#aae6198c15877acefce7eff840acdf7b5" title="connect_to_camera &#45; attempts to initialise the SDK, enumerate cameras, and connect to the designated ..." alt="" coords="229,136,408,177"/>
+<area shape="rect" id="node6" href="$classcamera__server.html#ac75ec1a0e12c0a0331666466eb5e25be" title="refresh_live_view_image &#45; requests a new live&#45;view image from the camera and updates the local sensor..." alt="" coords="232,201,405,243"/>
+<area shape="rect" id="node3" href="$classcamera__server.html#a86f2dd58dea525861f7f7c1d791dfa13" title="camera_server &#45; The camera service contructor" alt="" coords="5,39,181,80"/>
+</map>

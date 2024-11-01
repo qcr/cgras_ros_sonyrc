@@ -1,0 +1,282 @@
+\hypertarget{classcamera__server}{}\doxysection{camera\+\_\+server Class Reference}
+\label{classcamera__server}\index{camera\_server@{camera\_server}}
+
+
+{\ttfamily \#include $<$camera\+\_\+server.\+h$>$}
+
+
+
+Collaboration diagram for camera\+\_\+server\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=238pt]{classcamera__server__coll__graph}
+\end{center}
+\end{figure}
+\doxysubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{classcamera__server_a86f2dd58dea525861f7f7c1d791dfa13}{camera\+\_\+server}} (ros\+::\+Node\+Handle $\ast$nh)
+\begin{DoxyCompactList}\small\item\em \mbox{\hyperlink{classcamera__server}{camera\+\_\+server}} -\/ The camera service contructor \end{DoxyCompactList}\item 
+virtual \mbox{\hyperlink{classcamera__server_a86778aace3cc75ccd9eae2b9147acc2f}{$\sim$camera\+\_\+server}} (void)
+\item 
+bool \mbox{\hyperlink{classcamera__server_aae6198c15877acefce7eff840acdf7b5}{connect\+\_\+to\+\_\+camera}} (void)
+\begin{DoxyCompactList}\small\item\em connect\+\_\+to\+\_\+camera -\/ attempts to initialise the S\+DK, enumerate cameras, and connect to the designated camera. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classcamera__server_a04a661a084594eb72d114220a104383c}{release\+\_\+the\+\_\+camera}} (void)
+\begin{DoxyCompactList}\small\item\em release\+\_\+the\+\_\+camera -\/ releases only the camera resources and the Sony S\+DK. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classcamera__server_a8cd1a39765331bde616b525a7df9e70d}{camera\+\_\+snap\+\_\+cb}} (const cgras\+\_\+messages\+::\+Snap\+Goal\+Const\+Ptr \&goal)
+\begin{DoxyCompactList}\small\item\em camera\+\_\+snap\+\_\+cb -\/ the camera snap action callback method \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classcamera__server_a8f346f451824b5e59752df9b2a1dd283}{camera\+\_\+setting\+\_\+cb}} (const cgras\+\_\+messages\+::\+Camera\+Setting\+Goal\+Const\+Ptr \&goal)
+\begin{DoxyCompactList}\small\item\em camera\+\_\+setting\+\_\+cb -\/ The camers setting cation callback method \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__server_ac75ec1a0e12c0a0331666466eb5e25be}{refresh\+\_\+live\+\_\+view\+\_\+image}} (void)
+\begin{DoxyCompactList}\small\item\em refresh\+\_\+live\+\_\+view\+\_\+image -\/ requests a new live-\/view image from the camera and updates the local sensor\+\_\+msgs/image. \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__server_a3cf1fa1ae6cd72d8363d6bada4397cee}{publish\+\_\+live\+\_\+view}} (void)
+\begin{DoxyCompactList}\small\item\em publish\+\_\+live\+\_\+view -\/ if a live-\/view image exists, publishes the latest live-\/view image. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classcamera__server_a6d27b2fca0f4eaf92ca2167a19b3e189}{camera\+\_\+disconnected\+\_\+callback}} (void)
+\begin{DoxyCompactList}\small\item\em camera\+\_\+disconnected\+\_\+callback -\/ the callback executed by the camera S\+DK if the camera becomes disconnected. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classcamera__server_a17bf0cd13d7e91cd4d59132d6382dc52}{camera\+\_\+reconnected\+\_\+callback}} (void)
+\begin{DoxyCompactList}\small\item\em camera\+\_\+reconnected\+\_\+callback -\/ the callback executed by the camera S\+DK if the camera becomes reconnected. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classcamera__server_af67900c8edbbdba2117699a5758c2b57}{camera\+\_\+snap\+\_\+shot\+\_\+file\+\_\+callback}} (std\+::string filepath)
+\begin{DoxyCompactList}\small\item\em camera\+\_\+snap\+\_\+shot\+\_\+file\+\_\+callback -\/ the callback executed by the camera S\+DK when the camera downloads a snap-\/shot image file. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Constructor \& Destructor Documentation}
+\mbox{\Hypertarget{classcamera__server_a86f2dd58dea525861f7f7c1d791dfa13}\label{classcamera__server_a86f2dd58dea525861f7f7c1d791dfa13}} 
+\index{camera\_server@{camera\_server}!camera\_server@{camera\_server}}
+\index{camera\_server@{camera\_server}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{camera\_server()}{camera\_server()}}
+{\footnotesize\ttfamily camera\+\_\+server\+::camera\+\_\+server (\begin{DoxyParamCaption}\item[{ros\+::\+Node\+Handle $\ast$}]{nh }\end{DoxyParamCaption})}
+
+
+
+\mbox{\hyperlink{classcamera__server}{camera\+\_\+server}} -\/ The camera service contructor 
+
+
+\begin{DoxyParams}{Parameters}
+{\em nh} & \+: the R\+OS node handle \\
+\hline
+\end{DoxyParams}
+Here is the call graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_a86f2dd58dea525861f7f7c1d791dfa13_cgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__server_a86778aace3cc75ccd9eae2b9147acc2f}\label{classcamera__server_a86778aace3cc75ccd9eae2b9147acc2f}} 
+\index{camera\_server@{camera\_server}!````~camera\_server@{$\sim$camera\_server}}
+\index{````~camera\_server@{$\sim$camera\_server}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{$\sim$camera\_server()}{~camera\_server()}}
+{\footnotesize\ttfamily camera\+\_\+server\+::$\sim$camera\+\_\+server (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [virtual]}}
+
+Here is the call graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_a86778aace3cc75ccd9eae2b9147acc2f_cgraph}
+\end{center}
+\end{figure}
+
+
+\doxysubsection{Member Function Documentation}
+\mbox{\Hypertarget{classcamera__server_a6d27b2fca0f4eaf92ca2167a19b3e189}\label{classcamera__server_a6d27b2fca0f4eaf92ca2167a19b3e189}} 
+\index{camera\_server@{camera\_server}!camera\_disconnected\_callback@{camera\_disconnected\_callback}}
+\index{camera\_disconnected\_callback@{camera\_disconnected\_callback}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{camera\_disconnected\_callback()}{camera\_disconnected\_callback()}}
+{\footnotesize\ttfamily void camera\+\_\+server\+::camera\+\_\+disconnected\+\_\+callback (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+camera\+\_\+disconnected\+\_\+callback -\/ the callback executed by the camera S\+DK if the camera becomes disconnected. 
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_a6d27b2fca0f4eaf92ca2167a19b3e189_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__server_a17bf0cd13d7e91cd4d59132d6382dc52}\label{classcamera__server_a17bf0cd13d7e91cd4d59132d6382dc52}} 
+\index{camera\_server@{camera\_server}!camera\_reconnected\_callback@{camera\_reconnected\_callback}}
+\index{camera\_reconnected\_callback@{camera\_reconnected\_callback}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{camera\_reconnected\_callback()}{camera\_reconnected\_callback()}}
+{\footnotesize\ttfamily void camera\+\_\+server\+::camera\+\_\+reconnected\+\_\+callback (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+camera\+\_\+reconnected\+\_\+callback -\/ the callback executed by the camera S\+DK if the camera becomes reconnected. 
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_a17bf0cd13d7e91cd4d59132d6382dc52_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__server_a8f346f451824b5e59752df9b2a1dd283}\label{classcamera__server_a8f346f451824b5e59752df9b2a1dd283}} 
+\index{camera\_server@{camera\_server}!camera\_setting\_cb@{camera\_setting\_cb}}
+\index{camera\_setting\_cb@{camera\_setting\_cb}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{camera\_setting\_cb()}{camera\_setting\_cb()}}
+{\footnotesize\ttfamily void camera\+\_\+server\+::camera\+\_\+setting\+\_\+cb (\begin{DoxyParamCaption}\item[{const cgras\+\_\+messages\+::\+Camera\+Setting\+Goal\+Const\+Ptr \&}]{goal }\end{DoxyParamCaption})}
+
+
+
+camera\+\_\+setting\+\_\+cb -\/ The camers setting cation callback method 
+
+
+\begin{DoxyParams}{Parameters}
+{\em goal} & \+: a pointer to the setting-\/action goal \\
+\hline
+{\em goal} & \+: a pointer to the setting-\/action goal \\
+\hline
+\end{DoxyParams}
+Here is the call graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_a8f346f451824b5e59752df9b2a1dd283_cgraph}
+\end{center}
+\end{figure}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_a8f346f451824b5e59752df9b2a1dd283_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__server_a8cd1a39765331bde616b525a7df9e70d}\label{classcamera__server_a8cd1a39765331bde616b525a7df9e70d}} 
+\index{camera\_server@{camera\_server}!camera\_snap\_cb@{camera\_snap\_cb}}
+\index{camera\_snap\_cb@{camera\_snap\_cb}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{camera\_snap\_cb()}{camera\_snap\_cb()}}
+{\footnotesize\ttfamily void camera\+\_\+server\+::camera\+\_\+snap\+\_\+cb (\begin{DoxyParamCaption}\item[{const cgras\+\_\+messages\+::\+Snap\+Goal\+Const\+Ptr \&}]{goal }\end{DoxyParamCaption})}
+
+
+
+camera\+\_\+snap\+\_\+cb -\/ the camera snap action callback method 
+
+
+\begin{DoxyParams}{Parameters}
+{\em goal} & \+: a pointer to the snap-\/action goal \\
+\hline
+{\em goal} & \+: a pointer to the snap-\/action goal \\
+\hline
+\end{DoxyParams}
+Here is the call graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_a8cd1a39765331bde616b525a7df9e70d_cgraph}
+\end{center}
+\end{figure}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_a8cd1a39765331bde616b525a7df9e70d_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__server_af67900c8edbbdba2117699a5758c2b57}\label{classcamera__server_af67900c8edbbdba2117699a5758c2b57}} 
+\index{camera\_server@{camera\_server}!camera\_snap\_shot\_file\_callback@{camera\_snap\_shot\_file\_callback}}
+\index{camera\_snap\_shot\_file\_callback@{camera\_snap\_shot\_file\_callback}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{camera\_snap\_shot\_file\_callback()}{camera\_snap\_shot\_file\_callback()}}
+{\footnotesize\ttfamily void camera\+\_\+server\+::camera\+\_\+snap\+\_\+shot\+\_\+file\+\_\+callback (\begin{DoxyParamCaption}\item[{std\+::string}]{filepath }\end{DoxyParamCaption})}
+
+
+
+camera\+\_\+snap\+\_\+shot\+\_\+file\+\_\+callback -\/ the callback executed by the camera S\+DK when the camera downloads a snap-\/shot image file. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em filepath} & \\
+\hline
+\end{DoxyParams}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_af67900c8edbbdba2117699a5758c2b57_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__server_aae6198c15877acefce7eff840acdf7b5}\label{classcamera__server_aae6198c15877acefce7eff840acdf7b5}} 
+\index{camera\_server@{camera\_server}!connect\_to\_camera@{connect\_to\_camera}}
+\index{connect\_to\_camera@{connect\_to\_camera}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{connect\_to\_camera()}{connect\_to\_camera()}}
+{\footnotesize\ttfamily bool camera\+\_\+server\+::connect\+\_\+to\+\_\+camera (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+connect\+\_\+to\+\_\+camera -\/ attempts to initialise the S\+DK, enumerate cameras, and connect to the designated camera. 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if the operation was successful, otherwise false 
+\end{DoxyReturn}
+Here is the call graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_aae6198c15877acefce7eff840acdf7b5_cgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__server_a3cf1fa1ae6cd72d8363d6bada4397cee}\label{classcamera__server_a3cf1fa1ae6cd72d8363d6bada4397cee}} 
+\index{camera\_server@{camera\_server}!publish\_live\_view@{publish\_live\_view}}
+\index{publish\_live\_view@{publish\_live\_view}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{publish\_live\_view()}{publish\_live\_view()}}
+{\footnotesize\ttfamily bool camera\+\_\+server\+::publish\+\_\+live\+\_\+view (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+publish\+\_\+live\+\_\+view -\/ if a live-\/view image exists, publishes the latest live-\/view image. 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if successful, otherwise false 
+\end{DoxyReturn}
+\mbox{\Hypertarget{classcamera__server_ac75ec1a0e12c0a0331666466eb5e25be}\label{classcamera__server_ac75ec1a0e12c0a0331666466eb5e25be}} 
+\index{camera\_server@{camera\_server}!refresh\_live\_view\_image@{refresh\_live\_view\_image}}
+\index{refresh\_live\_view\_image@{refresh\_live\_view\_image}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{refresh\_live\_view\_image()}{refresh\_live\_view\_image()}}
+{\footnotesize\ttfamily bool camera\+\_\+server\+::refresh\+\_\+live\+\_\+view\+\_\+image (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+refresh\+\_\+live\+\_\+view\+\_\+image -\/ requests a new live-\/view image from the camera and updates the local sensor\+\_\+msgs/image. 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if successful and false otherwise. 
+\end{DoxyReturn}
+Here is the call graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_ac75ec1a0e12c0a0331666466eb5e25be_cgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__server_a04a661a084594eb72d114220a104383c}\label{classcamera__server_a04a661a084594eb72d114220a104383c}} 
+\index{camera\_server@{camera\_server}!release\_the\_camera@{release\_the\_camera}}
+\index{release\_the\_camera@{release\_the\_camera}!camera\_server@{camera\_server}}
+\doxysubsubsection{\texorpdfstring{release\_the\_camera()}{release\_the\_camera()}}
+{\footnotesize\ttfamily void camera\+\_\+server\+::release\+\_\+the\+\_\+camera (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+release\+\_\+the\+\_\+camera -\/ releases only the camera resources and the Sony S\+DK. 
+
+Here is the call graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__server_a04a661a084594eb72d114220a104383c_cgraph}
+\end{center}
+\end{figure}
+
+
+The documentation for this class was generated from the following files\+:\begin{DoxyCompactItemize}
+\item 
+/home/projects/cgras\+\_\+ws/src/cgras\+\_\+ros\+\_\+sonyrc/include/\mbox{\hyperlink{camera__server_8h}{camera\+\_\+server.\+h}}\item 
+/home/projects/cgras\+\_\+ws/src/cgras\+\_\+ros\+\_\+sonyrc/src/\mbox{\hyperlink{camera__server_8cpp}{camera\+\_\+server.\+cpp}}\end{DoxyCompactItemize}

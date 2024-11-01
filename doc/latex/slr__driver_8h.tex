@@ -1,0 +1,192 @@
+\hypertarget{slr__driver_8h}{}\doxysection{/home/projects/cgras\+\_\+ws/src/cgras\+\_\+ros\+\_\+sonyrc/\+Sony\+\_\+\+Remote\+\_\+\+S\+D\+K\+\_\+v1\+\_\+12/app/slr\+\_\+driver.h File Reference}
+\label{slr__driver_8h}\index{/home/projects/cgras\_ws/src/cgras\_ros\_sonyrc/Sony\_Remote\_SDK\_v1\_12/app/slr\_driver.h@{/home/projects/cgras\_ws/src/cgras\_ros\_sonyrc/Sony\_Remote\_SDK\_v1\_12/app/slr\_driver.h}}
+{\ttfamily \#include $<$iostream$>$}\newline
+{\ttfamily \#include $<$stdexcept$>$}\newline
+{\ttfamily \#include $<$stdio.\+h$>$}\newline
+{\ttfamily \#include $<$algorithm$>$}\newline
+{\ttfamily \#include $<$string$>$}\newline
+{\ttfamily \#include $<$iomanip$>$}\newline
+{\ttfamily \#include $<$cstdlib$>$}\newline
+{\ttfamily \#include $<$vector$>$}\newline
+{\ttfamily \#include $<$thread$>$}\newline
+{\ttfamily \#include $<$chrono$>$}\newline
+{\ttfamily \#include $<$opencv2/opencv.\+hpp$>$}\newline
+{\ttfamily \#include $<$nlohmann/json.\+hpp$>$}\newline
+{\ttfamily \#include \char`\"{}C\+R\+S\+D\+K/\+Camera\+Remote\+\_\+\+S\+D\+K.\+h\char`\"{}}\newline
+{\ttfamily \#include \char`\"{}Camera\+Device.\+h\char`\"{}}\newline
+{\ttfamily \#include \char`\"{}Connection\+Info.\+h\char`\"{}}\newline
+{\ttfamily \#include \char`\"{}Text.\+h\char`\"{}}\newline
+{\ttfamily \#include $<$filesystem$>$}\newline
+Include dependency graph for slr\+\_\+driver.\+h\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8h__incl}
+\end{center}
+\end{figure}
+This graph shows which files directly or indirectly include this file\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8h__dep__incl}
+\end{center}
+\end{figure}
+\doxysubsection*{Classes}
+\begin{DoxyCompactItemize}
+\item 
+struct \mbox{\hyperlink{struct_property}{Property}}
+\item 
+class \mbox{\hyperlink{classslr__driver}{slr\+\_\+driver}}
+\begin{DoxyCompactList}\small\item\em The \mbox{\hyperlink{classslr__driver}{slr\+\_\+driver}} class -\/ provides an object wrapper for the Sony Remote Camera S\+DK and exposes a bespoke set of functions for the given application. \end{DoxyCompactList}\item 
+class \mbox{\hyperlink{classcamera__connection__manager}{camera\+\_\+connection\+\_\+manager}}
+\begin{DoxyCompactList}\small\item\em The \mbox{\hyperlink{classcamera__connection__manager}{camera\+\_\+connection\+\_\+manager}} class -\/ provides initialisation and release of the Sony Remote Camera S\+DK, along with camera enumeration and selection methods. \end{DoxyCompactList}\end{DoxyCompactItemize}
+\doxysubsection*{Typedefs}
+\begin{DoxyCompactItemize}
+\item 
+using \mbox{\hyperlink{slr__driver_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} = nlohmann\+::json
+\item 
+typedef std\+::function$<$ void(void)$>$ \mbox{\hyperlink{slr__driver_8h_aaefc8a01e1fa32cda0655104672f7a6b}{Callback\+Type}}
+\item 
+typedef std\+::function$<$ void(std\+::string)$>$ \mbox{\hyperlink{slr__driver_8h_adfe20e1f932d22298bf78f50dd6e7133}{Callback\+String\+Type}}
+\item 
+typedef std\+::map$<$ std\+::string, \mbox{\hyperlink{struct_property}{Property}} $>$ \mbox{\hyperlink{slr__driver_8h_afdfae711992d41d68c1ab1b45d27e9ba}{J\+S\+O\+N\+Property\+Map}}
+\item 
+typedef std\+::map$<$ S\+C\+R\+S\+D\+K\+::\+Cr\+Device\+Property\+Code, \mbox{\hyperlink{struct_property}{Property}} $>$ \mbox{\hyperlink{slr__driver_8h_a8762428e941f5c0c396fe7eec0b62a9a}{Property\+Map}}
+\item 
+typedef std\+::shared\+\_\+ptr$<$ \mbox{\hyperlink{classslr__driver}{slr\+\_\+driver}} $>$ \mbox{\hyperlink{slr__driver_8h_a2f6ca5f0455d8943e468948c55e78d1e}{Camera\+Device\+Ptr}}
+\end{DoxyCompactItemize}
+\doxysubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+{\footnotesize template$<$typename T $>$ }\\cli\+::text \mbox{\hyperlink{slr__driver_8h_a976da0049e248b0207193c66a0ef3aeb}{format\+\_\+generic}} (T val)
+\item 
+{\footnotesize template$<$typename T $>$ }\\std\+::vector$<$ T $>$ \mbox{\hyperlink{slr__driver_8h_a38094d4c232519fd8914a9f3ea9c7d68}{parse}} (unsigned char const $\ast$buf, uint32\+\_\+t nval)
+\item 
+{\footnotesize template$<$typename T $>$ }\\void \mbox{\hyperlink{slr__driver_8h_ae00f98c05efcd794fa3b23e2eebb6012}{set\+\_\+property\+\_\+entry}} (cli\+::\+Property\+Value\+Entry$<$ T $>$ \&entry, S\+C\+R\+S\+D\+K\+::\+Cr\+Device\+Property \&prop)
+\item 
+{\footnotesize template$<$typename T $>$ }\\void \mbox{\hyperlink{slr__driver_8h_aa3cf0c5755aa06f99eef93d715c35abc}{copy\+Property\+Value\+Entry\+To\+Property}} (\mbox{\hyperlink{struct_property}{Property}} \&prop, const cli\+::\+Property\+Value\+Entry$<$ T $>$ \&entry, cli\+::text($\ast$callback)(T))
+\item 
+\mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} \mbox{\hyperlink{slr__driver_8h_a32a451b8ed1f259f8d9b77af2b3d19bb}{property\+To\+Json}} (const \mbox{\hyperlink{struct_property}{Property}} \&property)
+\item 
+bool \mbox{\hyperlink{slr__driver_8h_a712b207a77ade22e3365c61d1cbcca12}{test\+\_\+camera\+\_\+pid}} (std\+::string pid)
+\begin{DoxyCompactList}\small\item\em test\+\_\+camera\+\_\+pid -\/ executes the lsusb command and tests if a devices pid exists \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Typedef Documentation}
+\mbox{\Hypertarget{slr__driver_8h_adfe20e1f932d22298bf78f50dd6e7133}\label{slr__driver_8h_adfe20e1f932d22298bf78f50dd6e7133}} 
+\index{slr\_driver.h@{slr\_driver.h}!CallbackStringType@{CallbackStringType}}
+\index{CallbackStringType@{CallbackStringType}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{CallbackStringType}{CallbackStringType}}
+{\footnotesize\ttfamily typedef std\+::function$<$void(std\+::string)$>$ \mbox{\hyperlink{slr__driver_8h_adfe20e1f932d22298bf78f50dd6e7133}{Callback\+String\+Type}}}
+
+\mbox{\Hypertarget{slr__driver_8h_aaefc8a01e1fa32cda0655104672f7a6b}\label{slr__driver_8h_aaefc8a01e1fa32cda0655104672f7a6b}} 
+\index{slr\_driver.h@{slr\_driver.h}!CallbackType@{CallbackType}}
+\index{CallbackType@{CallbackType}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{CallbackType}{CallbackType}}
+{\footnotesize\ttfamily typedef std\+::function$<$void(void)$>$ \mbox{\hyperlink{slr__driver_8h_aaefc8a01e1fa32cda0655104672f7a6b}{Callback\+Type}}}
+
+\mbox{\Hypertarget{slr__driver_8h_a2f6ca5f0455d8943e468948c55e78d1e}\label{slr__driver_8h_a2f6ca5f0455d8943e468948c55e78d1e}} 
+\index{slr\_driver.h@{slr\_driver.h}!CameraDevicePtr@{CameraDevicePtr}}
+\index{CameraDevicePtr@{CameraDevicePtr}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{CameraDevicePtr}{CameraDevicePtr}}
+{\footnotesize\ttfamily typedef std\+::shared\+\_\+ptr$<$\mbox{\hyperlink{classslr__driver}{slr\+\_\+driver}}$>$ \mbox{\hyperlink{slr__driver_8h_a2f6ca5f0455d8943e468948c55e78d1e}{Camera\+Device\+Ptr}}}
+
+\mbox{\Hypertarget{slr__driver_8h_ab701e3ac61a85b337ec5c1abaad6742d}\label{slr__driver_8h_ab701e3ac61a85b337ec5c1abaad6742d}} 
+\index{slr\_driver.h@{slr\_driver.h}!json@{json}}
+\index{json@{json}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{json}{json}}
+{\footnotesize\ttfamily using \mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} =  nlohmann\+::json}
+
+\mbox{\Hypertarget{slr__driver_8h_afdfae711992d41d68c1ab1b45d27e9ba}\label{slr__driver_8h_afdfae711992d41d68c1ab1b45d27e9ba}} 
+\index{slr\_driver.h@{slr\_driver.h}!JSONPropertyMap@{JSONPropertyMap}}
+\index{JSONPropertyMap@{JSONPropertyMap}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{JSONPropertyMap}{JSONPropertyMap}}
+{\footnotesize\ttfamily typedef std\+::map$<$std\+::string, \mbox{\hyperlink{struct_property}{Property}}$>$ \mbox{\hyperlink{slr__driver_8h_afdfae711992d41d68c1ab1b45d27e9ba}{J\+S\+O\+N\+Property\+Map}}}
+
+\mbox{\Hypertarget{slr__driver_8h_a8762428e941f5c0c396fe7eec0b62a9a}\label{slr__driver_8h_a8762428e941f5c0c396fe7eec0b62a9a}} 
+\index{slr\_driver.h@{slr\_driver.h}!PropertyMap@{PropertyMap}}
+\index{PropertyMap@{PropertyMap}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{PropertyMap}{PropertyMap}}
+{\footnotesize\ttfamily typedef std\+::map$<$S\+C\+R\+S\+D\+K\+::\+Cr\+Device\+Property\+Code, \mbox{\hyperlink{struct_property}{Property}}$>$ \mbox{\hyperlink{slr__driver_8h_a8762428e941f5c0c396fe7eec0b62a9a}{Property\+Map}}}
+
+
+
+\doxysubsection{Function Documentation}
+\mbox{\Hypertarget{slr__driver_8h_aa3cf0c5755aa06f99eef93d715c35abc}\label{slr__driver_8h_aa3cf0c5755aa06f99eef93d715c35abc}} 
+\index{slr\_driver.h@{slr\_driver.h}!copyPropertyValueEntryToProperty@{copyPropertyValueEntryToProperty}}
+\index{copyPropertyValueEntryToProperty@{copyPropertyValueEntryToProperty}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{copyPropertyValueEntryToProperty()}{copyPropertyValueEntryToProperty()}}
+{\footnotesize\ttfamily template$<$typename T $>$ \\
+void copy\+Property\+Value\+Entry\+To\+Property (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{struct_property}{Property}} \&}]{prop,  }\item[{const cli\+::\+Property\+Value\+Entry$<$ T $>$ \&}]{entry,  }\item[{cli\+::text($\ast$)(T)}]{callback }\end{DoxyParamCaption})}
+
+\mbox{\Hypertarget{slr__driver_8h_a976da0049e248b0207193c66a0ef3aeb}\label{slr__driver_8h_a976da0049e248b0207193c66a0ef3aeb}} 
+\index{slr\_driver.h@{slr\_driver.h}!format\_generic@{format\_generic}}
+\index{format\_generic@{format\_generic}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{format\_generic()}{format\_generic()}}
+{\footnotesize\ttfamily template$<$typename T $>$ \\
+cli\+::text format\+\_\+generic (\begin{DoxyParamCaption}\item[{T}]{val }\end{DoxyParamCaption})}
+
+\mbox{\Hypertarget{slr__driver_8h_a38094d4c232519fd8914a9f3ea9c7d68}\label{slr__driver_8h_a38094d4c232519fd8914a9f3ea9c7d68}} 
+\index{slr\_driver.h@{slr\_driver.h}!parse@{parse}}
+\index{parse@{parse}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{parse()}{parse()}}
+{\footnotesize\ttfamily template$<$typename T $>$ \\
+std\+::vector$<$T$>$ parse (\begin{DoxyParamCaption}\item[{unsigned char const $\ast$}]{buf,  }\item[{uint32\+\_\+t}]{nval }\end{DoxyParamCaption})}
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8h_a38094d4c232519fd8914a9f3ea9c7d68_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8h_a32a451b8ed1f259f8d9b77af2b3d19bb}\label{slr__driver_8h_a32a451b8ed1f259f8d9b77af2b3d19bb}} 
+\index{slr\_driver.h@{slr\_driver.h}!propertyToJson@{propertyToJson}}
+\index{propertyToJson@{propertyToJson}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{propertyToJson()}{propertyToJson()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} property\+To\+Json (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_property}{Property}} \&}]{property }\end{DoxyParamCaption})}
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8h_a32a451b8ed1f259f8d9b77af2b3d19bb_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8h_ae00f98c05efcd794fa3b23e2eebb6012}\label{slr__driver_8h_ae00f98c05efcd794fa3b23e2eebb6012}} 
+\index{slr\_driver.h@{slr\_driver.h}!set\_property\_entry@{set\_property\_entry}}
+\index{set\_property\_entry@{set\_property\_entry}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{set\_property\_entry()}{set\_property\_entry()}}
+{\footnotesize\ttfamily template$<$typename T $>$ \\
+void set\+\_\+property\+\_\+entry (\begin{DoxyParamCaption}\item[{cli\+::\+Property\+Value\+Entry$<$ T $>$ \&}]{entry,  }\item[{S\+C\+R\+S\+D\+K\+::\+Cr\+Device\+Property \&}]{prop }\end{DoxyParamCaption})}
+
+\mbox{\Hypertarget{slr__driver_8h_a712b207a77ade22e3365c61d1cbcca12}\label{slr__driver_8h_a712b207a77ade22e3365c61d1cbcca12}} 
+\index{slr\_driver.h@{slr\_driver.h}!test\_camera\_pid@{test\_camera\_pid}}
+\index{test\_camera\_pid@{test\_camera\_pid}!slr\_driver.h@{slr\_driver.h}}
+\doxysubsubsection{\texorpdfstring{test\_camera\_pid()}{test\_camera\_pid()}}
+{\footnotesize\ttfamily bool test\+\_\+camera\+\_\+pid (\begin{DoxyParamCaption}\item[{std\+::string}]{pid }\end{DoxyParamCaption})}
+
+
+
+test\+\_\+camera\+\_\+pid -\/ executes the lsusb command and tests if a devices pid exists 
+
+
+\begin{DoxyParams}{Parameters}
+{\em pid} & \+: device pid \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+bool \+: true if the device pid is active, otherwise false 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8h_a712b207a77ade22e3365c61d1cbcca12_icgraph}
+\end{center}
+\end{figure}

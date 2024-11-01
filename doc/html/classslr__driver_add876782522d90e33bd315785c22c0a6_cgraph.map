@@ -1,0 +1,9 @@
+<map id="slr_driver::get_selected_properties_as_json" name="slr_driver::get_selected_properties_as_json">
+<area shape="rect" id="node1" title="get_selected_properties_as_json &#45; returns a property list of selected properties according to the JSO..." alt="" coords="5,115,180,157"/>
+<area shape="rect" id="node2" href="$classslr__driver.html#a32545a4b59be16596ec55aac594d95d6" title="load_properties_min &#45; loads a cut&#45;down set fo properties" alt="" coords="228,123,452,149"/>
+<area shape="rect" id="node3" href="$slr__driver_8cpp.html#a93bec893886fb3f1d9beedf029882a2e" title=" " alt="" coords="507,5,660,32"/>
+<area shape="rect" id="node4" href="$slr__driver_8cpp.html#af2627beef316fc3d3ba989c84b5206c4" title=" " alt="" coords="500,57,667,98"/>
+<area shape="rect" id="node5" href="$slr__driver_8cpp.html#a27790af0cb6237dab7d5e0b0b3e57d83" title=" " alt="" coords="510,123,657,149"/>
+<area shape="rect" id="node6" href="$slr__driver_8cpp.html#aa9bc849d7ede02a3c5496010cfa7477b" title=" " alt="" coords="511,174,656,215"/>
+<area shape="rect" id="node7" href="$slr__driver_8cpp.html#a1871a89a0d68ce201f9f897e0bc5aa0c" title="string_to_key &#45; converts property readable names to key strings." alt="" coords="529,240,638,267"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="propertyToJson" name="propertyToJson">
+<area shape="rect" id="node1" title=" " alt="" coords="492,13,611,39"/>
+<area shape="rect" id="node2" href="$classcamera__connection__manager.html#af055648b67ce28ec0d692b15cfdf01e0" title="get_camera_properties_json &#45; gets the camera properties as a JSON string dump." alt="" coords="229,5,444,47"/>
+<area shape="rect" id="node3" href="$classcamera__server.html#a8f346f451824b5e59752df9b2a1dd283" title="camera_setting_cb &#45; The camers setting cation callback method" alt="" coords="5,5,181,47"/>
+</map>

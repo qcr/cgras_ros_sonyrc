@@ -1,0 +1,4 @@
+<map id="slr_driver::set_save_path" name="slr_driver::set_save_path">
+<area shape="rect" id="node1" title="set_save_path &#45; sets the camera save&#45;info to download files to the given path." alt="" coords="196,5,381,32"/>
+<area shape="rect" id="node2" href="$classslr__driver.html#ad298c242bdf55de704a60d47bfcec149" title="connect &#45; overloaded from cli::CameraDevice &#45; connects to the camera device." alt="" coords="5,5,148,32"/>
+</map>

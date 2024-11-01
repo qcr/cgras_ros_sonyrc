@@ -1,0 +1,66 @@
+\hypertarget{camera__server_8h}{}\doxysection{/home/projects/cgras\+\_\+ws/src/cgras\+\_\+ros\+\_\+sonyrc/include/camera\+\_\+server.h File Reference}
+\label{camera__server_8h}\index{/home/projects/cgras\_ws/src/cgras\_ros\_sonyrc/include/camera\_server.h@{/home/projects/cgras\_ws/src/cgras\_ros\_sonyrc/include/camera\_server.h}}
+{\ttfamily \#include $<$ros/ros.\+h$>$}\newline
+{\ttfamily \#include $<$ros/console.\+h$>$}\newline
+{\ttfamily \#include $<$image\+\_\+transport/image\+\_\+transport.\+h$>$}\newline
+{\ttfamily \#include $<$sensor\+\_\+msgs/\+Image.\+h$>$}\newline
+{\ttfamily \#include $<$sensor\+\_\+msgs/image\+\_\+encodings.\+h$>$}\newline
+{\ttfamily \#include $<$opencv2/opencv.\+hpp$>$}\newline
+{\ttfamily \#include $<$cv\+\_\+bridge/cv\+\_\+bridge.\+h$>$}\newline
+{\ttfamily \#include $<$actionlib/server/simple\+\_\+action\+\_\+server.\+h$>$}\newline
+{\ttfamily \#include $<$cgras\+\_\+messages/\+Snap\+Action.\+h$>$}\newline
+{\ttfamily \#include $<$cgras\+\_\+messages/\+Camera\+Setting\+Action.\+h$>$}\newline
+{\ttfamily \#include $<$nlohmann/json.\+hpp$>$}\newline
+{\ttfamily \#include \char`\"{}slr\+\_\+driver.\+h\char`\"{}}\newline
+{\ttfamily \#include $<$filesystem$>$}\newline
+Include dependency graph for camera\+\_\+server.\+h\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{camera__server_8h__incl}
+\end{center}
+\end{figure}
+This graph shows which files directly or indirectly include this file\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{camera__server_8h__dep__incl}
+\end{center}
+\end{figure}
+\doxysubsection*{Classes}
+\begin{DoxyCompactItemize}
+\item 
+class \mbox{\hyperlink{classcamera__server}{camera\+\_\+server}}
+\end{DoxyCompactItemize}
+\doxysubsection*{Typedefs}
+\begin{DoxyCompactItemize}
+\item 
+using \mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} = nlohmann\+::json
+\item 
+typedef actionlib\+::\+Simple\+Action\+Server$<$ cgras\+\_\+messages\+::\+Snap\+Action $>$ \mbox{\hyperlink{camera__server_8h_a1bd864770c7651ad89aeaf724dc5f1d0}{camera\+\_\+snap\+\_\+action}}
+\item 
+typedef actionlib\+::\+Simple\+Action\+Server$<$ cgras\+\_\+messages\+::\+Camera\+Setting\+Action $>$ \mbox{\hyperlink{camera__server_8h_a4f45f094eccd798e3e4cfc61acaf7002}{camera\+\_\+setting\+\_\+action}}
+\end{DoxyCompactItemize}
+
+
+\doxysubsection{Typedef Documentation}
+\mbox{\Hypertarget{camera__server_8h_a4f45f094eccd798e3e4cfc61acaf7002}\label{camera__server_8h_a4f45f094eccd798e3e4cfc61acaf7002}} 
+\index{camera\_server.h@{camera\_server.h}!camera\_setting\_action@{camera\_setting\_action}}
+\index{camera\_setting\_action@{camera\_setting\_action}!camera\_server.h@{camera\_server.h}}
+\doxysubsubsection{\texorpdfstring{camera\_setting\_action}{camera\_setting\_action}}
+{\footnotesize\ttfamily typedef actionlib\+::\+Simple\+Action\+Server$<$cgras\+\_\+messages\+::\+Camera\+Setting\+Action$>$ \mbox{\hyperlink{camera__server_8h_a4f45f094eccd798e3e4cfc61acaf7002}{camera\+\_\+setting\+\_\+action}}}
+
+\mbox{\Hypertarget{camera__server_8h_a1bd864770c7651ad89aeaf724dc5f1d0}\label{camera__server_8h_a1bd864770c7651ad89aeaf724dc5f1d0}} 
+\index{camera\_server.h@{camera\_server.h}!camera\_snap\_action@{camera\_snap\_action}}
+\index{camera\_snap\_action@{camera\_snap\_action}!camera\_server.h@{camera\_server.h}}
+\doxysubsubsection{\texorpdfstring{camera\_snap\_action}{camera\_snap\_action}}
+{\footnotesize\ttfamily typedef actionlib\+::\+Simple\+Action\+Server$<$cgras\+\_\+messages\+::\+Snap\+Action$>$ \mbox{\hyperlink{camera__server_8h_a1bd864770c7651ad89aeaf724dc5f1d0}{camera\+\_\+snap\+\_\+action}}}
+
+\mbox{\Hypertarget{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}\label{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}} 
+\index{camera\_server.h@{camera\_server.h}!json@{json}}
+\index{json@{json}!camera\_server.h@{camera\_server.h}}
+\doxysubsubsection{\texorpdfstring{json}{json}}
+{\footnotesize\ttfamily using \mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} =  nlohmann\+::json}
+

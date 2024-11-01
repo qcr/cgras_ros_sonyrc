@@ -1,0 +1,5 @@
+<map id="camera_connection_manager::get_camera_properties_json" name="camera_connection_manager::get_camera_properties_json">
+<area shape="rect" id="node1" title="get_camera_properties_json &#45; gets the camera properties as a JSON string dump." alt="" coords="453,5,668,47"/>
+<area shape="rect" id="node2" href="$classcamera__server.html#a8f346f451824b5e59752df9b2a1dd283" title="camera_setting_cb &#45; The camers setting cation callback method" alt="" coords="229,5,405,47"/>
+<area shape="rect" id="node3" href="$classcamera__server.html#a86f2dd58dea525861f7f7c1d791dfa13" title="camera_server &#45; The camera service contructor" alt="" coords="5,5,181,47"/>
+</map>

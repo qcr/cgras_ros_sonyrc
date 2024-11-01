@@ -1,0 +1,4 @@
+<map id="camera_connection_manager::set_connection_state_callbacks" name="camera_connection_manager::set_connection_state_callbacks">
+<area shape="rect" id="node1" title="set_connection_state_callbacks &#45; sets the callback functions that respond whenever the camera device ..." alt="" coords="232,5,447,61"/>
+<area shape="rect" id="node2" href="$classcamera__server.html#aae6198c15877acefce7eff840acdf7b5" title="connect_to_camera &#45; attempts to initialise the SDK, enumerate cameras, and connect to the designated ..." alt="" coords="5,13,184,54"/>
+</map>

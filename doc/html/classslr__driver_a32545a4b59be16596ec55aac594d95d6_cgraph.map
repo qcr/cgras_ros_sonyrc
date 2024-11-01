@@ -1,0 +1,8 @@
+<map id="slr_driver::load_properties_min" name="slr_driver::load_properties_min">
+<area shape="rect" id="node1" title="load_properties_min &#45; loads a cut&#45;down set fo properties" alt="" coords="5,123,229,149"/>
+<area shape="rect" id="node2" href="$slr__driver_8cpp.html#a93bec893886fb3f1d9beedf029882a2e" title=" " alt="" coords="284,5,437,32"/>
+<area shape="rect" id="node3" href="$slr__driver_8cpp.html#af2627beef316fc3d3ba989c84b5206c4" title=" " alt="" coords="277,57,444,98"/>
+<area shape="rect" id="node4" href="$slr__driver_8cpp.html#a27790af0cb6237dab7d5e0b0b3e57d83" title=" " alt="" coords="287,123,434,149"/>
+<area shape="rect" id="node5" href="$slr__driver_8cpp.html#aa9bc849d7ede02a3c5496010cfa7477b" title=" " alt="" coords="288,174,433,215"/>
+<area shape="rect" id="node6" href="$slr__driver_8cpp.html#a1871a89a0d68ce201f9f897e0bc5aa0c" title="string_to_key &#45; converts property readable names to key strings." alt="" coords="306,240,415,267"/>
+</map>

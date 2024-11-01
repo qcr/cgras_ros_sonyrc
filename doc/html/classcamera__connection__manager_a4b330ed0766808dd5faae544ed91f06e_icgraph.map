@@ -1,0 +1,4 @@
+<map id="camera_connection_manager::is_camera_usb_listed" name="camera_connection_manager::is_camera_usb_listed">
+<area shape="rect" id="node1" title="is_camera_usb_listed &#45; performs an lsusb command and checks the camera is still active." alt="" coords="232,5,447,47"/>
+<area shape="rect" id="node2" href="$classcamera__server.html#aae6198c15877acefce7eff840acdf7b5" title="connect_to_camera &#45; attempts to initialise the SDK, enumerate cameras, and connect to the designated ..." alt="" coords="5,5,184,47"/>
+</map>

@@ -1,0 +1,562 @@
+\hypertarget{classcamera__connection__manager}{}\doxysection{camera\+\_\+connection\+\_\+manager Class Reference}
+\label{classcamera__connection__manager}\index{camera\_connection\_manager@{camera\_connection\_manager}}
+
+
+The \mbox{\hyperlink{classcamera__connection__manager}{camera\+\_\+connection\+\_\+manager}} class -\/ provides initialisation and release of the Sony Remote Camera S\+DK, along with camera enumeration and selection methods.  
+
+
+
+
+{\ttfamily \#include $<$slr\+\_\+driver.\+h$>$}
+
+
+
+Collaboration diagram for camera\+\_\+connection\+\_\+manager\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=259pt]{classcamera__connection__manager__coll__graph}
+\end{center}
+\end{figure}
+\doxysubsection*{Public Member Functions}
+\begin{DoxyCompactItemize}
+\item 
+\mbox{\hyperlink{classcamera__connection__manager_ac58341264fc513837256a9332ed431d1}{camera\+\_\+connection\+\_\+manager}} (void)
+\begin{DoxyCompactList}\small\item\em \mbox{\hyperlink{classcamera__connection__manager}{camera\+\_\+connection\+\_\+manager}} -\/ contructs a class for detecting and managing connected cameras \end{DoxyCompactList}\item 
+virtual \mbox{\hyperlink{classcamera__connection__manager_ae4e5ffb5047930e487f70f32fdd0e11e}{$\sim$camera\+\_\+connection\+\_\+manager}} (void)
+\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_aaea1b90e113bc7a7bcb46205a78f5af7}{was\+\_\+there\+\_\+an\+\_\+error}} (void)
+\begin{DoxyCompactList}\small\item\em was\+\_\+there\+\_\+an\+\_\+error -\/ returns the error state of the most recent method call. \end{DoxyCompactList}\item 
+std\+::string $\ast$ \mbox{\hyperlink{classcamera__connection__manager_a95484252124298c301fa8cbb1cd52f35}{get\+\_\+error\+\_\+message}} (void)
+\begin{DoxyCompactList}\small\item\em get\+\_\+error\+\_\+message -\/ return the most recent error message \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_a7cbbd23ba1e6a2557155ec305be83498}{initialise\+\_\+sdk}} (void)
+\begin{DoxyCompactList}\small\item\em initialise\+\_\+sdk -\/ attempts to initialise the Sony Remote Camera S\+DK \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_a295ba8655211cb1bef04896ba1b164e5}{is\+\_\+sdk\+\_\+initialised}} (void)
+\begin{DoxyCompactList}\small\item\em is\+\_\+sdk\+\_\+initialised -\/ convenience method to test if the S\+DK was initialised. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classcamera__connection__manager_a42492df3ade367a7bb07ea50e65e9a6f}{release\+\_\+sdk}} (void)
+\begin{DoxyCompactList}\small\item\em release\+\_\+sdk -\/ releases the S\+DK initialisation iff the S\+DK has been initialised. \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_a4b330ed0766808dd5faae544ed91f06e}{is\+\_\+camera\+\_\+usb\+\_\+listed}} (void)
+\begin{DoxyCompactList}\small\item\em is\+\_\+camera\+\_\+usb\+\_\+listed -\/ performs an lsusb command and checks the camera is still active. \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_ad42af7b288ca68225899d3aed58c0e19}{enumerate\+\_\+cameras}} (void)
+\begin{DoxyCompactList}\small\item\em enumerate\+\_\+cameras -\/ attempts to get an enumeration of connected cameras. \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_a66e89ba757019cca35b8a1850e120cb1}{get\+\_\+first\+\_\+camera}} (void)
+\begin{DoxyCompactList}\small\item\em get\+\_\+first\+\_\+camera -\/ gets the first available U\+SB camera. \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_a894f86922fa8fbeaceaec3bee50a0f10}{connect\+\_\+selected\+\_\+camera}} (void)
+\begin{DoxyCompactList}\small\item\em connect\+\_\+selected\+\_\+camera -\/ connects the camera for imaging and data transfers. \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_ad55fcbc1842c9c4e72276f1eac76744d}{is\+\_\+camera\+\_\+connected}} (void)
+\begin{DoxyCompactList}\small\item\em is\+\_\+camera\+\_\+connected -\/ performs a test to verify the camera connection \end{DoxyCompactList}\item 
+cv\+::\+Mat $\ast$ \mbox{\hyperlink{classcamera__connection__manager_ad9e00dbc44971d2c669f533340d9d3b9}{get\+\_\+live\+\_\+view\+\_\+image\+\_\+ptr}} (void)
+\begin{DoxyCompactList}\small\item\em get\+\_\+live\+\_\+view\+\_\+image -\/ returns a pointer to the live-\/view open\+C\+V2 image matrix. \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_a33cb1a60c20a89cbf91243070c94257b}{update\+\_\+live\+\_\+view\+\_\+image}} (void)
+\begin{DoxyCompactList}\small\item\em update\+\_\+live\+\_\+view\+\_\+image -\/ get the latest live-\/view image from the camera \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_afc06faece3edcfa483420cd15fca3034}{take\+\_\+snap\+\_\+shot}} (void)
+\begin{DoxyCompactList}\small\item\em take\+\_\+snap\+\_\+shot -\/ takes a snap-\/shot using timed auto-\/focus. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classcamera__connection__manager_a0ef4ed88657de070e781db29c1c8f0e3}{set\+\_\+connection\+\_\+state\+\_\+callbacks}} (\mbox{\hyperlink{slr__driver_8h_aaefc8a01e1fa32cda0655104672f7a6b}{Callback\+Type}} on\+\_\+discon, \mbox{\hyperlink{slr__driver_8h_aaefc8a01e1fa32cda0655104672f7a6b}{Callback\+Type}} on\+\_\+conn)
+\begin{DoxyCompactList}\small\item\em set\+\_\+connection\+\_\+state\+\_\+callbacks -\/ sets the callback functions that respond whenever the camera device diconnects and then reconnects. \end{DoxyCompactList}\item 
+void \mbox{\hyperlink{classcamera__connection__manager_ae3cbaf99ad4b6b6a48e80810f8a3f9be}{set\+\_\+snap\+\_\+shot\+\_\+file\+\_\+download\+\_\+callback}} (\mbox{\hyperlink{slr__driver_8h_adfe20e1f932d22298bf78f50dd6e7133}{Callback\+String\+Type}} on\+\_\+downld)
+\begin{DoxyCompactList}\small\item\em set\+\_\+snap\+\_\+shot\+\_\+file\+\_\+download\+\_\+callback -\/ ets the callback functions that respond whenever the camera device takes a snap-\/shot and produces a file download. \end{DoxyCompactList}\item 
+std\+::string \mbox{\hyperlink{classcamera__connection__manager_af055648b67ce28ec0d692b15cfdf01e0}{get\+\_\+camera\+\_\+properties\+\_\+json}} (void)
+\begin{DoxyCompactList}\small\item\em get\+\_\+camera\+\_\+properties\+\_\+json -\/ gets the camera properties as a J\+S\+ON string dump. \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_a1d16fac9189a161a9446a25a9f9dbb70}{does\+\_\+camera\+\_\+have\+\_\+property}} (std\+::string \&prop)
+\begin{DoxyCompactList}\small\item\em does\+\_\+camera\+\_\+have\+\_\+property -\/ checks if the given key is in the property map \end{DoxyCompactList}\item 
+std\+::string \mbox{\hyperlink{classcamera__connection__manager_aba8b05ae67c08d2a7f98c04665b1620f}{get\+\_\+camera\+\_\+properties\+\_\+json}} (std\+::string \&prop)
+\begin{DoxyCompactList}\small\item\em get\+\_\+camera\+\_\+properties\+\_\+json -\/ given a set of property keys, gets the camera properties as a J\+S\+ON string dump. \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_ae666ed90deed580038b3cdae817e32a3}{set\+\_\+camera\+\_\+properties\+\_\+json}} (\mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} \&props)
+\begin{DoxyCompactList}\small\item\em set\+\_\+camera\+\_\+properties\+\_\+json -\/ given a J\+S\+ON string of properties, sets the camera properties \end{DoxyCompactList}\item 
+bool \mbox{\hyperlink{classcamera__connection__manager_ae05b11e34ab69ee1f62238a94f2546ec}{undo\+\_\+properties}} (void)
+\begin{DoxyCompactList}\small\item\em undo\+\_\+properties -\/ attempts to undo the most recent property change. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Detailed Description}
+The \mbox{\hyperlink{classcamera__connection__manager}{camera\+\_\+connection\+\_\+manager}} class -\/ provides initialisation and release of the Sony Remote Camera S\+DK, along with camera enumeration and selection methods. 
+
+\begin{DoxyAuthor}{Author}
+Rune Rasmussen 
+\end{DoxyAuthor}
+\begin{DoxyDate}{Date}
+01/10/2024 
+\end{DoxyDate}
+
+
+\doxysubsection{Constructor \& Destructor Documentation}
+\mbox{\Hypertarget{classcamera__connection__manager_ac58341264fc513837256a9332ed431d1}\label{classcamera__connection__manager_ac58341264fc513837256a9332ed431d1}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!camera\_connection\_manager@{camera\_connection\_manager}}
+\index{camera\_connection\_manager@{camera\_connection\_manager}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{camera\_connection\_manager()}{camera\_connection\_manager()}}
+{\footnotesize\ttfamily camera\+\_\+connection\+\_\+manager\+::camera\+\_\+connection\+\_\+manager (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+\mbox{\hyperlink{classcamera__connection__manager}{camera\+\_\+connection\+\_\+manager}} -\/ contructs a class for detecting and managing connected cameras 
+
+\mbox{\Hypertarget{classcamera__connection__manager_ae4e5ffb5047930e487f70f32fdd0e11e}\label{classcamera__connection__manager_ae4e5ffb5047930e487f70f32fdd0e11e}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!````~camera\_connection\_manager@{$\sim$camera\_connection\_manager}}
+\index{````~camera\_connection\_manager@{$\sim$camera\_connection\_manager}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{$\sim$camera\_connection\_manager()}{~camera\_connection\_manager()}}
+{\footnotesize\ttfamily camera\+\_\+connection\+\_\+manager\+::$\sim$camera\+\_\+connection\+\_\+manager (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [virtual]}}
+
+
+
+\doxysubsection{Member Function Documentation}
+\mbox{\Hypertarget{classcamera__connection__manager_a894f86922fa8fbeaceaec3bee50a0f10}\label{classcamera__connection__manager_a894f86922fa8fbeaceaec3bee50a0f10}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!connect\_selected\_camera@{connect\_selected\_camera}}
+\index{connect\_selected\_camera@{connect\_selected\_camera}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{connect\_selected\_camera()}{connect\_selected\_camera()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::connect\+\_\+selected\+\_\+camera (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+connect\+\_\+selected\+\_\+camera -\/ connects the camera for imaging and data transfers. 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if successful, otherwise false 
+\end{DoxyReturn}
+\begin{DoxyPrecond}{Precondition}
+this-\/$>$\mbox{\hyperlink{classcamera__connection__manager_a66e89ba757019cca35b8a1850e120cb1}{get\+\_\+first\+\_\+camera(void)}} \&\& this-\/$>$\mbox{\hyperlink{classcamera__connection__manager_a4b330ed0766808dd5faae544ed91f06e}{is\+\_\+camera\+\_\+usb\+\_\+listed(void)}} 
+\end{DoxyPrecond}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a894f86922fa8fbeaceaec3bee50a0f10_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_a1d16fac9189a161a9446a25a9f9dbb70}\label{classcamera__connection__manager_a1d16fac9189a161a9446a25a9f9dbb70}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!does\_camera\_have\_property@{does\_camera\_have\_property}}
+\index{does\_camera\_have\_property@{does\_camera\_have\_property}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{does\_camera\_have\_property()}{does\_camera\_have\_property()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::does\+\_\+camera\+\_\+have\+\_\+property (\begin{DoxyParamCaption}\item[{std\+::string \&}]{prop }\end{DoxyParamCaption})}
+
+
+
+does\+\_\+camera\+\_\+have\+\_\+property -\/ checks if the given key is in the property map 
+
+
+\begin{DoxyParams}{Parameters}
+{\em prop} & \+: the property key string \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+bool \+: true if the propery key exists, otherwise false 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a1d16fac9189a161a9446a25a9f9dbb70_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_ad42af7b288ca68225899d3aed58c0e19}\label{classcamera__connection__manager_ad42af7b288ca68225899d3aed58c0e19}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!enumerate\_cameras@{enumerate\_cameras}}
+\index{enumerate\_cameras@{enumerate\_cameras}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{enumerate\_cameras()}{enumerate\_cameras()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::enumerate\+\_\+cameras (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+enumerate\+\_\+cameras -\/ attempts to get an enumeration of connected cameras. 
+
+enumerate\+\_\+cameras -\/ attempts to get an enumberation of connected cameras.
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if success\+Camera\+Device\+Ptrful, false otherwise
+
+bool \+: true if successful, false otherwise 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_ad42af7b288ca68225899d3aed58c0e19_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_aba8b05ae67c08d2a7f98c04665b1620f}\label{classcamera__connection__manager_aba8b05ae67c08d2a7f98c04665b1620f}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!get\_camera\_properties\_json@{get\_camera\_properties\_json}}
+\index{get\_camera\_properties\_json@{get\_camera\_properties\_json}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{get\_camera\_properties\_json()}{get\_camera\_properties\_json()}\hspace{0.1cm}{\footnotesize\ttfamily [1/2]}}
+{\footnotesize\ttfamily std\+::string camera\+\_\+connection\+\_\+manager\+::get\+\_\+camera\+\_\+properties\+\_\+json (\begin{DoxyParamCaption}\item[{std\+::string \&}]{prop }\end{DoxyParamCaption})}
+
+
+
+get\+\_\+camera\+\_\+properties\+\_\+json -\/ given a set of property keys, gets the camera properties as a J\+S\+ON string dump. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em prop} & \+: a property keys \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+std\+::string -\/ the properties J\+S\+ON string dump 
+\end{DoxyReturn}
+Here is the call graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_aba8b05ae67c08d2a7f98c04665b1620f_cgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_af055648b67ce28ec0d692b15cfdf01e0}\label{classcamera__connection__manager_af055648b67ce28ec0d692b15cfdf01e0}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!get\_camera\_properties\_json@{get\_camera\_properties\_json}}
+\index{get\_camera\_properties\_json@{get\_camera\_properties\_json}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{get\_camera\_properties\_json()}{get\_camera\_properties\_json()}\hspace{0.1cm}{\footnotesize\ttfamily [2/2]}}
+{\footnotesize\ttfamily std\+::string camera\+\_\+connection\+\_\+manager\+::get\+\_\+camera\+\_\+properties\+\_\+json (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+get\+\_\+camera\+\_\+properties\+\_\+json -\/ gets the camera properties as a J\+S\+ON string dump. 
+
+\begin{DoxyReturn}{Returns}
+std\+::string -\/ the properties J\+S\+ON string dump 
+\end{DoxyReturn}
+Here is the call graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_af055648b67ce28ec0d692b15cfdf01e0_cgraph}
+\end{center}
+\end{figure}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_af055648b67ce28ec0d692b15cfdf01e0_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_a95484252124298c301fa8cbb1cd52f35}\label{classcamera__connection__manager_a95484252124298c301fa8cbb1cd52f35}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!get\_error\_message@{get\_error\_message}}
+\index{get\_error\_message@{get\_error\_message}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{get\_error\_message()}{get\_error\_message()}}
+{\footnotesize\ttfamily std\+::string$\ast$ camera\+\_\+connection\+\_\+manager\+::get\+\_\+error\+\_\+message (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+get\+\_\+error\+\_\+message -\/ return the most recent error message 
+
+\begin{DoxyReturn}{Returns}
+std\+::string $\ast$ -\/ the error message pointer 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a95484252124298c301fa8cbb1cd52f35_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_a66e89ba757019cca35b8a1850e120cb1}\label{classcamera__connection__manager_a66e89ba757019cca35b8a1850e120cb1}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!get\_first\_camera@{get\_first\_camera}}
+\index{get\_first\_camera@{get\_first\_camera}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{get\_first\_camera()}{get\_first\_camera()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::get\+\_\+first\+\_\+camera (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+get\+\_\+first\+\_\+camera -\/ gets the first available U\+SB camera. 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if successful, otherwise false 
+\end{DoxyReturn}
+\begin{DoxyPrecond}{Precondition}
+this-\/$>$\mbox{\hyperlink{classcamera__connection__manager_ad42af7b288ca68225899d3aed58c0e19}{enumerate\+\_\+cameras()}} == true 
+\end{DoxyPrecond}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a66e89ba757019cca35b8a1850e120cb1_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_ad9e00dbc44971d2c669f533340d9d3b9}\label{classcamera__connection__manager_ad9e00dbc44971d2c669f533340d9d3b9}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!get\_live\_view\_image\_ptr@{get\_live\_view\_image\_ptr}}
+\index{get\_live\_view\_image\_ptr@{get\_live\_view\_image\_ptr}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{get\_live\_view\_image\_ptr()}{get\_live\_view\_image\_ptr()}}
+{\footnotesize\ttfamily cv\+::\+Mat$\ast$ camera\+\_\+connection\+\_\+manager\+::get\+\_\+live\+\_\+view\+\_\+image\+\_\+ptr (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+get\+\_\+live\+\_\+view\+\_\+image -\/ returns a pointer to the live-\/view open\+C\+V2 image matrix. 
+
+\begin{DoxyReturn}{Returns}
+cv\+::\+Mat \+: the live-\/view image or nullptr 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_ad9e00dbc44971d2c669f533340d9d3b9_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_a7cbbd23ba1e6a2557155ec305be83498}\label{classcamera__connection__manager_a7cbbd23ba1e6a2557155ec305be83498}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!initialise\_sdk@{initialise\_sdk}}
+\index{initialise\_sdk@{initialise\_sdk}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{initialise\_sdk()}{initialise\_sdk()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::initialise\+\_\+sdk (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+initialise\+\_\+sdk -\/ attempts to initialise the Sony Remote Camera S\+DK 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if the initialisation was successful, otherwise false 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a7cbbd23ba1e6a2557155ec305be83498_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_ad55fcbc1842c9c4e72276f1eac76744d}\label{classcamera__connection__manager_ad55fcbc1842c9c4e72276f1eac76744d}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!is\_camera\_connected@{is\_camera\_connected}}
+\index{is\_camera\_connected@{is\_camera\_connected}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{is\_camera\_connected()}{is\_camera\_connected()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::is\+\_\+camera\+\_\+connected (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+is\+\_\+camera\+\_\+connected -\/ performs a test to verify the camera connection 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if the camera is connected, false otherwise 
+\end{DoxyReturn}
+\mbox{\Hypertarget{classcamera__connection__manager_a4b330ed0766808dd5faae544ed91f06e}\label{classcamera__connection__manager_a4b330ed0766808dd5faae544ed91f06e}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!is\_camera\_usb\_listed@{is\_camera\_usb\_listed}}
+\index{is\_camera\_usb\_listed@{is\_camera\_usb\_listed}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{is\_camera\_usb\_listed()}{is\_camera\_usb\_listed()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::is\+\_\+camera\+\_\+usb\+\_\+listed (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+is\+\_\+camera\+\_\+usb\+\_\+listed -\/ performs an lsusb command and checks the camera is still active. 
+
+Here is the call graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a4b330ed0766808dd5faae544ed91f06e_cgraph}
+\end{center}
+\end{figure}
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a4b330ed0766808dd5faae544ed91f06e_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_a295ba8655211cb1bef04896ba1b164e5}\label{classcamera__connection__manager_a295ba8655211cb1bef04896ba1b164e5}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!is\_sdk\_initialised@{is\_sdk\_initialised}}
+\index{is\_sdk\_initialised@{is\_sdk\_initialised}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{is\_sdk\_initialised()}{is\_sdk\_initialised()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::is\+\_\+sdk\+\_\+initialised (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+is\+\_\+sdk\+\_\+initialised -\/ convenience method to test if the S\+DK was initialised. 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if the S\+DK has been initialised, false otherwise. 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a295ba8655211cb1bef04896ba1b164e5_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_a42492df3ade367a7bb07ea50e65e9a6f}\label{classcamera__connection__manager_a42492df3ade367a7bb07ea50e65e9a6f}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!release\_sdk@{release\_sdk}}
+\index{release\_sdk@{release\_sdk}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{release\_sdk()}{release\_sdk()}}
+{\footnotesize\ttfamily void camera\+\_\+connection\+\_\+manager\+::release\+\_\+sdk (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+release\+\_\+sdk -\/ releases the S\+DK initialisation iff the S\+DK has been initialised. 
+
+\begin{DoxyPrecond}{Precondition}
+this-\/$>$\mbox{\hyperlink{classcamera__connection__manager_a295ba8655211cb1bef04896ba1b164e5}{is\+\_\+sdk\+\_\+initialised()}} == true 
+\end{DoxyPrecond}
+\begin{DoxyPostcond}{Postcondition}
+this-\/$>$\mbox{\hyperlink{classcamera__connection__manager_a295ba8655211cb1bef04896ba1b164e5}{is\+\_\+sdk\+\_\+initialised()}} == false 
+\end{DoxyPostcond}
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a42492df3ade367a7bb07ea50e65e9a6f_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_ae666ed90deed580038b3cdae817e32a3}\label{classcamera__connection__manager_ae666ed90deed580038b3cdae817e32a3}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!set\_camera\_properties\_json@{set\_camera\_properties\_json}}
+\index{set\_camera\_properties\_json@{set\_camera\_properties\_json}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{set\_camera\_properties\_json()}{set\_camera\_properties\_json()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::set\+\_\+camera\+\_\+properties\+\_\+json (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} \&}]{props }\end{DoxyParamCaption})}
+
+
+
+set\+\_\+camera\+\_\+properties\+\_\+json -\/ given a J\+S\+ON string of properties, sets the camera properties 
+
+
+\begin{DoxyParams}{Parameters}
+{\em props} & \+: J\+S\+ON of properties \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+bool \+: true on success, otherwise false
+\end{DoxyReturn}
+
+\begin{DoxyParams}{Parameters}
+{\em props} & \+: J\+S\+ON string of properties \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+bool \+: true on success, otherwise false 
+\end{DoxyReturn}
+Here is the call graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_ae666ed90deed580038b3cdae817e32a3_cgraph}
+\end{center}
+\end{figure}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_ae666ed90deed580038b3cdae817e32a3_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_a0ef4ed88657de070e781db29c1c8f0e3}\label{classcamera__connection__manager_a0ef4ed88657de070e781db29c1c8f0e3}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!set\_connection\_state\_callbacks@{set\_connection\_state\_callbacks}}
+\index{set\_connection\_state\_callbacks@{set\_connection\_state\_callbacks}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{set\_connection\_state\_callbacks()}{set\_connection\_state\_callbacks()}}
+{\footnotesize\ttfamily void camera\+\_\+connection\+\_\+manager\+::set\+\_\+connection\+\_\+state\+\_\+callbacks (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{slr__driver_8h_aaefc8a01e1fa32cda0655104672f7a6b}{Callback\+Type}}}]{on\+\_\+discon,  }\item[{\mbox{\hyperlink{slr__driver_8h_aaefc8a01e1fa32cda0655104672f7a6b}{Callback\+Type}}}]{on\+\_\+conn }\end{DoxyParamCaption})}
+
+
+
+set\+\_\+connection\+\_\+state\+\_\+callbacks -\/ sets the callback functions that respond whenever the camera device diconnects and then reconnects. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em on\+\_\+discon} & \+: The callback conveys diconnection state \\
+\hline
+{\em on\+\_\+conn} & \+: the callback that conveys the reconnection state \\
+\hline
+\end{DoxyParams}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a0ef4ed88657de070e781db29c1c8f0e3_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_ae3cbaf99ad4b6b6a48e80810f8a3f9be}\label{classcamera__connection__manager_ae3cbaf99ad4b6b6a48e80810f8a3f9be}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!set\_snap\_shot\_file\_download\_callback@{set\_snap\_shot\_file\_download\_callback}}
+\index{set\_snap\_shot\_file\_download\_callback@{set\_snap\_shot\_file\_download\_callback}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{set\_snap\_shot\_file\_download\_callback()}{set\_snap\_shot\_file\_download\_callback()}}
+{\footnotesize\ttfamily void camera\+\_\+connection\+\_\+manager\+::set\+\_\+snap\+\_\+shot\+\_\+file\+\_\+download\+\_\+callback (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{slr__driver_8h_adfe20e1f932d22298bf78f50dd6e7133}{Callback\+String\+Type}}}]{on\+\_\+downld }\end{DoxyParamCaption})}
+
+
+
+set\+\_\+snap\+\_\+shot\+\_\+file\+\_\+download\+\_\+callback -\/ ets the callback functions that respond whenever the camera device takes a snap-\/shot and produces a file download. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em on\+\_\+downld} & \+: the callback that conveys the file download path \\
+\hline
+\end{DoxyParams}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_ae3cbaf99ad4b6b6a48e80810f8a3f9be_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_afc06faece3edcfa483420cd15fca3034}\label{classcamera__connection__manager_afc06faece3edcfa483420cd15fca3034}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!take\_snap\_shot@{take\_snap\_shot}}
+\index{take\_snap\_shot@{take\_snap\_shot}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{take\_snap\_shot()}{take\_snap\_shot()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::take\+\_\+snap\+\_\+shot (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+take\+\_\+snap\+\_\+shot -\/ takes a snap-\/shot using timed auto-\/focus. 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if successful and false otherwise. 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_afc06faece3edcfa483420cd15fca3034_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_ae05b11e34ab69ee1f62238a94f2546ec}\label{classcamera__connection__manager_ae05b11e34ab69ee1f62238a94f2546ec}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!undo\_properties@{undo\_properties}}
+\index{undo\_properties@{undo\_properties}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{undo\_properties()}{undo\_properties()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::undo\+\_\+properties (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+undo\+\_\+properties -\/ attempts to undo the most recent property change. 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true if successful, false otherwise 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_ae05b11e34ab69ee1f62238a94f2546ec_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_a33cb1a60c20a89cbf91243070c94257b}\label{classcamera__connection__manager_a33cb1a60c20a89cbf91243070c94257b}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!update\_live\_view\_image@{update\_live\_view\_image}}
+\index{update\_live\_view\_image@{update\_live\_view\_image}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{update\_live\_view\_image()}{update\_live\_view\_image()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::update\+\_\+live\+\_\+view\+\_\+image (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})}
+
+
+
+update\+\_\+live\+\_\+view\+\_\+image -\/ get the latest live-\/view image from the camera 
+
+\begin{DoxyReturn}{Returns}
+bool \+: true is successful and false otherwise. 
+\end{DoxyReturn}
+\begin{DoxyPrecond}{Precondition}
+this-\/$>$\mbox{\hyperlink{classcamera__connection__manager_a894f86922fa8fbeaceaec3bee50a0f10}{connect\+\_\+selected\+\_\+camera(void)}} 
+\end{DoxyPrecond}
+Here is the caller graph for this function\+:\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{classcamera__connection__manager_a33cb1a60c20a89cbf91243070c94257b_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{classcamera__connection__manager_aaea1b90e113bc7a7bcb46205a78f5af7}\label{classcamera__connection__manager_aaea1b90e113bc7a7bcb46205a78f5af7}} 
+\index{camera\_connection\_manager@{camera\_connection\_manager}!was\_there\_an\_error@{was\_there\_an\_error}}
+\index{was\_there\_an\_error@{was\_there\_an\_error}!camera\_connection\_manager@{camera\_connection\_manager}}
+\doxysubsubsection{\texorpdfstring{was\_there\_an\_error()}{was\_there\_an\_error()}}
+{\footnotesize\ttfamily bool camera\+\_\+connection\+\_\+manager\+::was\+\_\+there\+\_\+an\+\_\+error (\begin{DoxyParamCaption}\item[{void}]{ }\end{DoxyParamCaption})\hspace{0.3cm}{\ttfamily [inline]}}
+
+
+
+was\+\_\+there\+\_\+an\+\_\+error -\/ returns the error state of the most recent method call. 
+
+\begin{DoxyReturn}{Returns}
+bool -\/ true if there was an error in the last operation, otherwise false 
+\end{DoxyReturn}
+
+
+The documentation for this class was generated from the following files\+:\begin{DoxyCompactItemize}
+\item 
+/home/projects/cgras\+\_\+ws/src/cgras\+\_\+ros\+\_\+sonyrc/\+Sony\+\_\+\+Remote\+\_\+\+S\+D\+K\+\_\+v1\+\_\+12/app/\mbox{\hyperlink{slr__driver_8h}{slr\+\_\+driver.\+h}}\item 
+/home/projects/cgras\+\_\+ws/src/cgras\+\_\+ros\+\_\+sonyrc/\+Sony\+\_\+\+Remote\+\_\+\+S\+D\+K\+\_\+v1\+\_\+12/app/\mbox{\hyperlink{slr__driver_8cpp}{slr\+\_\+driver.\+cpp}}\end{DoxyCompactItemize}

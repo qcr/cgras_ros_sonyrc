@@ -1,0 +1,201 @@
+\hypertarget{slr__driver_8cpp}{}\doxysection{/home/projects/cgras\+\_\+ws/src/cgras\+\_\+ros\+\_\+sonyrc/\+Sony\+\_\+\+Remote\+\_\+\+S\+D\+K\+\_\+v1\+\_\+12/app/slr\+\_\+driver.cpp File Reference}
+\label{slr__driver_8cpp}\index{/home/projects/cgras\_ws/src/cgras\_ros\_sonyrc/Sony\_Remote\_SDK\_v1\_12/app/slr\_driver.cpp@{/home/projects/cgras\_ws/src/cgras\_ros\_sonyrc/Sony\_Remote\_SDK\_v1\_12/app/slr\_driver.cpp}}
+{\ttfamily \#include \char`\"{}slr\+\_\+driver.\+h\char`\"{}}\newline
+Include dependency graph for slr\+\_\+driver.\+cpp\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp__incl}
+\end{center}
+\end{figure}
+\doxysubsection*{Functions}
+\begin{DoxyCompactItemize}
+\item 
+bool \mbox{\hyperlink{slr__driver_8cpp_a712b207a77ade22e3365c61d1cbcca12}{test\+\_\+camera\+\_\+pid}} (std\+::string pid)
+\begin{DoxyCompactList}\small\item\em test\+\_\+camera\+\_\+pid -\/ executes the lsusb command and tests if a devices pid exists \end{DoxyCompactList}\item 
+cli\+::text \mbox{\hyperlink{slr__driver_8cpp_a93bec893886fb3f1d9beedf029882a2e}{format\+\_\+aspect\+\_\+ratio}} (uint16\+\_\+t val)
+\item 
+cli\+::text \mbox{\hyperlink{slr__driver_8cpp_aa9bc849d7ede02a3c5496010cfa7477b}{format\+\_\+still\+\_\+image\+\_\+quality}} (uint16\+\_\+t val)
+\item 
+cli\+::text \mbox{\hyperlink{slr__driver_8cpp_a27790af0cb6237dab7d5e0b0b3e57d83}{format\+\_\+image\+\_\+size}} (uint16\+\_\+t val)
+\item 
+cli\+::text \mbox{\hyperlink{slr__driver_8cpp_af2627beef316fc3d3ba989c84b5206c4}{format\+\_\+exposure\+\_\+bias\+\_\+compensation}} (int16\+\_\+t val)
+\item 
+\mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} \mbox{\hyperlink{slr__driver_8cpp_a32a451b8ed1f259f8d9b77af2b3d19bb}{property\+To\+Json}} (const \mbox{\hyperlink{struct_property}{Property}} \&property)
+\item 
+void \mbox{\hyperlink{slr__driver_8cpp_a447f7159379a27fd874b6e847a435385}{Property\+From\+Json}} (\mbox{\hyperlink{struct_property}{Property}} \&property, const \mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} \&j)
+\item 
+std\+::string \mbox{\hyperlink{slr__driver_8cpp_a1871a89a0d68ce201f9f897e0bc5aa0c}{string\+\_\+to\+\_\+key}} (const std\+::string \&input)
+\begin{DoxyCompactList}\small\item\em string\+\_\+to\+\_\+key -\/ converts property readable names to key strings. \end{DoxyCompactList}\item 
+uint32\+\_\+t \mbox{\hyperlink{slr__driver_8cpp_ad0b759e8df36e4c7b8f2ed87692554ad}{reverse\+\_\+code\+\_\+lookup}} (const std\+::map$<$ uint32\+\_\+t, std\+::string $>$ \&code\+\_\+map, const std\+::string val, std\+::string($\ast$transform)(const std\+::string \&))
+\begin{DoxyCompactList}\small\item\em reverse\+\_\+code\+\_\+lookup -\/ Given a string that is the tranform of string values in the given code map, this function performs a reverse look-\/up for the corresponding key and returns the key. \end{DoxyCompactList}\end{DoxyCompactItemize}
+
+
+\doxysubsection{Function Documentation}
+\mbox{\Hypertarget{slr__driver_8cpp_a93bec893886fb3f1d9beedf029882a2e}\label{slr__driver_8cpp_a93bec893886fb3f1d9beedf029882a2e}} 
+\index{slr\_driver.cpp@{slr\_driver.cpp}!format\_aspect\_ratio@{format\_aspect\_ratio}}
+\index{format\_aspect\_ratio@{format\_aspect\_ratio}!slr\_driver.cpp@{slr\_driver.cpp}}
+\doxysubsubsection{\texorpdfstring{format\_aspect\_ratio()}{format\_aspect\_ratio()}}
+{\footnotesize\ttfamily cli\+::text format\+\_\+aspect\+\_\+ratio (\begin{DoxyParamCaption}\item[{uint16\+\_\+t}]{val }\end{DoxyParamCaption})}
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp_a93bec893886fb3f1d9beedf029882a2e_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8cpp_af2627beef316fc3d3ba989c84b5206c4}\label{slr__driver_8cpp_af2627beef316fc3d3ba989c84b5206c4}} 
+\index{slr\_driver.cpp@{slr\_driver.cpp}!format\_exposure\_bias\_compensation@{format\_exposure\_bias\_compensation}}
+\index{format\_exposure\_bias\_compensation@{format\_exposure\_bias\_compensation}!slr\_driver.cpp@{slr\_driver.cpp}}
+\doxysubsubsection{\texorpdfstring{format\_exposure\_bias\_compensation()}{format\_exposure\_bias\_compensation()}}
+{\footnotesize\ttfamily cli\+::text format\+\_\+exposure\+\_\+bias\+\_\+compensation (\begin{DoxyParamCaption}\item[{int16\+\_\+t}]{val }\end{DoxyParamCaption})}
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp_af2627beef316fc3d3ba989c84b5206c4_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8cpp_a27790af0cb6237dab7d5e0b0b3e57d83}\label{slr__driver_8cpp_a27790af0cb6237dab7d5e0b0b3e57d83}} 
+\index{slr\_driver.cpp@{slr\_driver.cpp}!format\_image\_size@{format\_image\_size}}
+\index{format\_image\_size@{format\_image\_size}!slr\_driver.cpp@{slr\_driver.cpp}}
+\doxysubsubsection{\texorpdfstring{format\_image\_size()}{format\_image\_size()}}
+{\footnotesize\ttfamily cli\+::text format\+\_\+image\+\_\+size (\begin{DoxyParamCaption}\item[{uint16\+\_\+t}]{val }\end{DoxyParamCaption})}
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp_a27790af0cb6237dab7d5e0b0b3e57d83_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8cpp_aa9bc849d7ede02a3c5496010cfa7477b}\label{slr__driver_8cpp_aa9bc849d7ede02a3c5496010cfa7477b}} 
+\index{slr\_driver.cpp@{slr\_driver.cpp}!format\_still\_image\_quality@{format\_still\_image\_quality}}
+\index{format\_still\_image\_quality@{format\_still\_image\_quality}!slr\_driver.cpp@{slr\_driver.cpp}}
+\doxysubsubsection{\texorpdfstring{format\_still\_image\_quality()}{format\_still\_image\_quality()}}
+{\footnotesize\ttfamily cli\+::text format\+\_\+still\+\_\+image\+\_\+quality (\begin{DoxyParamCaption}\item[{uint16\+\_\+t}]{val }\end{DoxyParamCaption})}
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp_aa9bc849d7ede02a3c5496010cfa7477b_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8cpp_a447f7159379a27fd874b6e847a435385}\label{slr__driver_8cpp_a447f7159379a27fd874b6e847a435385}} 
+\index{slr\_driver.cpp@{slr\_driver.cpp}!PropertyFromJson@{PropertyFromJson}}
+\index{PropertyFromJson@{PropertyFromJson}!slr\_driver.cpp@{slr\_driver.cpp}}
+\doxysubsubsection{\texorpdfstring{PropertyFromJson()}{PropertyFromJson()}}
+{\footnotesize\ttfamily void Property\+From\+Json (\begin{DoxyParamCaption}\item[{\mbox{\hyperlink{struct_property}{Property}} \&}]{property,  }\item[{const \mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} \&}]{j }\end{DoxyParamCaption})}
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp_a447f7159379a27fd874b6e847a435385_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8cpp_a32a451b8ed1f259f8d9b77af2b3d19bb}\label{slr__driver_8cpp_a32a451b8ed1f259f8d9b77af2b3d19bb}} 
+\index{slr\_driver.cpp@{slr\_driver.cpp}!propertyToJson@{propertyToJson}}
+\index{propertyToJson@{propertyToJson}!slr\_driver.cpp@{slr\_driver.cpp}}
+\doxysubsubsection{\texorpdfstring{propertyToJson()}{propertyToJson()}}
+{\footnotesize\ttfamily \mbox{\hyperlink{camera__server_8h_ab701e3ac61a85b337ec5c1abaad6742d}{json}} property\+To\+Json (\begin{DoxyParamCaption}\item[{const \mbox{\hyperlink{struct_property}{Property}} \&}]{property }\end{DoxyParamCaption})}
+
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp_a32a451b8ed1f259f8d9b77af2b3d19bb_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8cpp_ad0b759e8df36e4c7b8f2ed87692554ad}\label{slr__driver_8cpp_ad0b759e8df36e4c7b8f2ed87692554ad}} 
+\index{slr\_driver.cpp@{slr\_driver.cpp}!reverse\_code\_lookup@{reverse\_code\_lookup}}
+\index{reverse\_code\_lookup@{reverse\_code\_lookup}!slr\_driver.cpp@{slr\_driver.cpp}}
+\doxysubsubsection{\texorpdfstring{reverse\_code\_lookup()}{reverse\_code\_lookup()}}
+{\footnotesize\ttfamily uint32\+\_\+t reverse\+\_\+code\+\_\+lookup (\begin{DoxyParamCaption}\item[{const std\+::map$<$ uint32\+\_\+t, std\+::string $>$ \&}]{code\+\_\+map,  }\item[{const std\+::string}]{val,  }\item[{std\+::string($\ast$)(const std\+::string \&)}]{transform }\end{DoxyParamCaption})}
+
+
+
+reverse\+\_\+code\+\_\+lookup -\/ Given a string that is the tranform of string values in the given code map, this function performs a reverse look-\/up for the corresponding key and returns the key. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em code\+\_\+map} & \+: A map where the keys are codes \\
+\hline
+{\em val} & \+: The transformed value to find \\
+\hline
+{\em ($\ast$transform)} & \+: The tranform function \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+uint32\+\_\+t \+: the code, or zero if no code found 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp_ad0b759e8df36e4c7b8f2ed87692554ad_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8cpp_a1871a89a0d68ce201f9f897e0bc5aa0c}\label{slr__driver_8cpp_a1871a89a0d68ce201f9f897e0bc5aa0c}} 
+\index{slr\_driver.cpp@{slr\_driver.cpp}!string\_to\_key@{string\_to\_key}}
+\index{string\_to\_key@{string\_to\_key}!slr\_driver.cpp@{slr\_driver.cpp}}
+\doxysubsubsection{\texorpdfstring{string\_to\_key()}{string\_to\_key()}}
+{\footnotesize\ttfamily std\+::string string\+\_\+to\+\_\+key (\begin{DoxyParamCaption}\item[{const std\+::string \&}]{input }\end{DoxyParamCaption})}
+
+
+
+string\+\_\+to\+\_\+key -\/ converts property readable names to key strings. 
+
+
+\begin{DoxyParams}{Parameters}
+{\em input} & \+: the readable property name \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+
+\end{DoxyReturn}
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp_a1871a89a0d68ce201f9f897e0bc5aa0c_icgraph}
+\end{center}
+\end{figure}
+\mbox{\Hypertarget{slr__driver_8cpp_a712b207a77ade22e3365c61d1cbcca12}\label{slr__driver_8cpp_a712b207a77ade22e3365c61d1cbcca12}} 
+\index{slr\_driver.cpp@{slr\_driver.cpp}!test\_camera\_pid@{test\_camera\_pid}}
+\index{test\_camera\_pid@{test\_camera\_pid}!slr\_driver.cpp@{slr\_driver.cpp}}
+\doxysubsubsection{\texorpdfstring{test\_camera\_pid()}{test\_camera\_pid()}}
+{\footnotesize\ttfamily bool test\+\_\+camera\+\_\+pid (\begin{DoxyParamCaption}\item[{std\+::string}]{pid }\end{DoxyParamCaption})}
+
+
+
+test\+\_\+camera\+\_\+pid -\/ executes the lsusb command and tests if a devices pid exists 
+
+
+\begin{DoxyParams}{Parameters}
+{\em pid} & \+: device pid \\
+\hline
+\end{DoxyParams}
+\begin{DoxyReturn}{Returns}
+bool \+: true if the device pid is active, otherwise false 
+\end{DoxyReturn}
+Here is the caller graph for this function\+:
+\nopagebreak
+\begin{figure}[H]
+\begin{center}
+\leavevmode
+\includegraphics[width=350pt]{slr__driver_8cpp_a712b207a77ade22e3365c61d1cbcca12_icgraph}
+\end{center}
+\end{figure}

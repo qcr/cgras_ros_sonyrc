@@ -1,0 +1,4 @@
+<map id="camera_connection_manager::get_live_view_image_ptr" name="camera_connection_manager::get_live_view_image_ptr">
+<area shape="rect" id="node1" title="get_live_view_image &#45; returns a pointer to the live&#45;view openCV2 image matrix." alt="" coords="227,5,441,47"/>
+<area shape="rect" id="node2" href="$classcamera__server.html#ac75ec1a0e12c0a0331666466eb5e25be" title="refresh_live_view_image &#45; requests a new live&#45;view image from the camera and updates the local sensor..." alt="" coords="5,5,179,47"/>
+</map>

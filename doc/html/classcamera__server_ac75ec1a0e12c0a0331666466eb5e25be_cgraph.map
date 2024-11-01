@@ -1,0 +1,6 @@
+<map id="camera_server::refresh_live_view_image" name="camera_server::refresh_live_view_image">
+<area shape="rect" id="node1" title="refresh_live_view_image &#45; requests a new live&#45;view image from the camera and updates the local sensor..." alt="" coords="5,71,179,112"/>
+<area shape="rect" id="node2" href="$classcamera__connection__manager.html#a95484252124298c301fa8cbb1cd52f35" title="get_error_message &#45; return the most recent error message" alt="" coords="227,5,441,47"/>
+<area shape="rect" id="node3" href="$classcamera__connection__manager.html#ad9e00dbc44971d2c669f533340d9d3b9" title="get_live_view_image &#45; returns a pointer to the live&#45;view openCV2 image matrix." alt="" coords="227,71,441,112"/>
+<area shape="rect" id="node4" href="$classcamera__connection__manager.html#a33cb1a60c20a89cbf91243070c94257b" title="update_live_view_image &#45; get the latest live&#45;view image from the camera" alt="" coords="227,136,441,177"/>
+</map>

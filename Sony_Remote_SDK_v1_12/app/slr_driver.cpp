@@ -142,6 +142,14 @@ camera_connection_manager::camera_connection_manager(void) {
     the_camera = nullptr;
     // the camera is not yet initialised
     is_SDK_initialiased = false;
+    // initialise the focus acquisition difference threshold
+    focus_acquisition_threshold = 0.1;
+    // initialise the number of samples for focus acquisition
+    num_acquisition_iterations = 1000;
+    // initialise the sample delay in seconds
+    focus_acquisition_sample_time = 0.1;
+    // initialise the exposure time in milliseconds
+    exposure_time_ms = 0.035;
     // the initial live-view image
     live_view_image = new cv::Mat(cv::Mat::zeros(480, 640, CV_8UC3));
     // the initial live view in grayscale
@@ -357,11 +365,13 @@ bool camera_connection_manager::take_snap_shot(void) {
     // set shutter to half button down
     the_camera->shutter_half_press_down();
     // block until the camera is in focus
-    double performance = estimate_focus_acquisition_time(0.1, 1000, 0.1);
+    double performance = estimate_focus_acquisition_time(focus_acquisition_threshold,
+                                                         num_acquisition_iterations,
+                                                         focus_acquisition_sample_time);
     // set the shutter full down
     the_camera->shutter_down();
     // Wait the exposure time
-    std::this_thread::sleep_for(std::chrono::duration<double>(0.035));
+    std::this_thread::sleep_for(std::chrono::duration<double>(exposure_time_ms));
     // shutter up
     the_camera->shutter_up();
     // wait a moment before releasing the half-press lock
@@ -441,7 +451,7 @@ double camera_connection_manager::measure_focus_performance(void) {
 
 // Function to estimate focus acquisition time using ROS
 double camera_connection_manager::estimate_focus_acquisition_time(double focus_threshold,
-                                                                  int max_attempts,
+                                                                  unsigned int max_attempts,
                                                                   double sample_delay_secs) {
     // set the current error check
     error_check = false;

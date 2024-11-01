@@ -1,0 +1,6 @@
+<map id="slr_driver::undo_last_properties_change" name="slr_driver::undo_last_properties_change">
+<area shape="rect" id="node1" title="undo_last_properties_change &#45; restores the previous property settings if the property settings can be..." alt="" coords="5,23,160,65"/>
+<area shape="rect" id="node2" href="$classslr__driver.html#a9beddfd8ff953022f76a284e0e67e933" title="set_properties &#45; given a property map, sets the property in the camera if the property is writable." alt="" coords="208,31,392,57"/>
+<area shape="rect" id="node3" href="$slr__driver_8cpp.html#ad0b759e8df36e4c7b8f2ed87692554ad" title="reverse_code_lookup &#45; Given a string that is the tranform of string values in the given code map,..." alt="" coords="440,5,600,32"/>
+<area shape="rect" id="node4" href="$slr__driver_8cpp.html#a1871a89a0d68ce201f9f897e0bc5aa0c" title="string_to_key &#45; converts property readable names to key strings." alt="" coords="465,56,575,83"/>
+</map>

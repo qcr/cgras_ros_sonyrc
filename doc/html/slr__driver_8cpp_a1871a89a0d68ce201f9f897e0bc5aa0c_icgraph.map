@@ -1,0 +1,7 @@
+<map id="string_to_key" name="string_to_key">
+<area shape="rect" id="node1" title="string_to_key &#45; converts property readable names to key strings." alt="" coords="500,46,609,73"/>
+<area shape="rect" id="node2" href="$classslr__driver.html#a32545a4b59be16596ec55aac594d95d6" title="load_properties_min &#45; loads a cut&#45;down set fo properties" alt="" coords="228,17,452,43"/>
+<area shape="rect" id="node4" href="$classslr__driver.html#a9beddfd8ff953022f76a284e0e67e933" title="set_properties &#45; given a property map, sets the property in the camera if the property is writable." alt="" coords="248,71,432,98"/>
+<area shape="rect" id="node3" href="$classslr__driver.html#add876782522d90e33bd315785c22c0a6" title="get_selected_properties_as_json &#45; returns a property list of selected properties according to the JSO..." alt="" coords="5,5,180,47"/>
+<area shape="rect" id="node5" href="$classslr__driver.html#a4defa4bdb4d8bb5fd70af94b0206c408" title="undo_last_properties_change &#45; restores the previous property settings if the property settings can be..." alt="" coords="15,71,170,112"/>
+</map>

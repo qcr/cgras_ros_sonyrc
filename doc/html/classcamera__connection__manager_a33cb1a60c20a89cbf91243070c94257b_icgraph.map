@@ -1,0 +1,4 @@
+<map id="camera_connection_manager::update_live_view_image" name="camera_connection_manager::update_live_view_image">
+<area shape="rect" id="node1" title="update_live_view_image &#45; get the latest live&#45;view image from the camera" alt="" coords="227,5,441,47"/>
+<area shape="rect" id="node2" href="$classcamera__server.html#ac75ec1a0e12c0a0331666466eb5e25be" title="refresh_live_view_image &#45; requests a new live&#45;view image from the camera and updates the local sensor..." alt="" coords="5,5,179,47"/>
+</map>

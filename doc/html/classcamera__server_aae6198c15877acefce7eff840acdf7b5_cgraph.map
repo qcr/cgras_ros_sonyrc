@@ -1,0 +1,15 @@
+<map id="camera_server::connect_to_camera" name="camera_server::connect_to_camera">
+<area shape="rect" id="node1" title="connect_to_camera &#45; attempts to initialise the SDK, enumerate cameras, and connect to the designated ..." alt="" coords="5,332,184,373"/>
+<area shape="rect" id="node2" href="$classcamera__server.html#a6d27b2fca0f4eaf92ca2167a19b3e189" title="camera_disconnected_callback &#45; the callback executed by the camera SDK if the camera becomes disconne..." alt="" coords="255,5,431,47"/>
+<area shape="rect" id="node3" href="$classcamera__server.html#a17bf0cd13d7e91cd4d59132d6382dc52" title="camera_reconnected_callback &#45; the callback executed by the camera SDK if the camera becomes reconnect..." alt="" coords="255,71,431,112"/>
+<area shape="rect" id="node4" href="$classcamera__server.html#af67900c8edbbdba2117699a5758c2b57" title="camera_snap_shot_file_callback &#45; the callback executed by the camera SDK when the camera downloads a ..." alt="" coords="251,136,435,177"/>
+<area shape="rect" id="node5" href="$classcamera__connection__manager.html#a894f86922fa8fbeaceaec3bee50a0f10" title="connect_selected_camera &#45; connects the camera for imaging and data transfers." alt="" coords="235,201,450,243"/>
+<area shape="rect" id="node6" href="$classcamera__connection__manager.html#ad42af7b288ca68225899d3aed58c0e19" title="enumerate_cameras &#45; attempts to get an enumeration of connected cameras." alt="" coords="235,267,450,308"/>
+<area shape="rect" id="node7" href="$classcamera__connection__manager.html#a95484252124298c301fa8cbb1cd52f35" title="get_error_message &#45; return the most recent error message" alt="" coords="235,332,450,373"/>
+<area shape="rect" id="node8" href="$classcamera__connection__manager.html#a66e89ba757019cca35b8a1850e120cb1" title="get_first_camera &#45; gets the first available USB camera." alt="" coords="235,397,450,439"/>
+<area shape="rect" id="node9" href="$classcamera__connection__manager.html#a7cbbd23ba1e6a2557155ec305be83498" title="initialise_sdk &#45; attempts to initialise the Sony Remote Camera SDK" alt="" coords="235,463,450,504"/>
+<area shape="rect" id="node10" href="$classcamera__connection__manager.html#a4b330ed0766808dd5faae544ed91f06e" title="is_camera_usb_listed &#45; performs an lsusb command and checks the camera is still active." alt="" coords="235,528,450,569"/>
+<area shape="rect" id="node12" href="$classcamera__connection__manager.html#a0ef4ed88657de070e781db29c1c8f0e3" title="set_connection_state_callbacks &#45; sets the callback functions that respond whenever the camera device ..." alt="" coords="235,594,450,650"/>
+<area shape="rect" id="node13" href="$classcamera__connection__manager.html#ae3cbaf99ad4b6b6a48e80810f8a3f9be" title="set_snap_shot_file_download_callback &#45; ets the callback functions that respond whenever the camera de..." alt="" coords="232,674,453,730"/>
+<area shape="rect" id="node11" href="$slr__driver_8cpp.html#a712b207a77ade22e3365c61d1cbcca12" title="test_camera_pid &#45; executes the lsusb command and tests if a devices pid exists" alt="" coords="501,535,632,562"/>
+</map>

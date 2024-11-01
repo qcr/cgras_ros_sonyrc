@@ -1,0 +1,5 @@
+<map id="camera_server::camera_snap_cb" name="camera_server::camera_snap_cb">
+<area shape="rect" id="node1" title="camera_snap_cb &#45; the camera snap action callback method" alt="" coords="5,39,181,80"/>
+<area shape="rect" id="node2" href="$classcamera__connection__manager.html#a95484252124298c301fa8cbb1cd52f35" title="get_error_message &#45; return the most recent error message" alt="" coords="229,5,444,47"/>
+<area shape="rect" id="node3" href="$classcamera__connection__manager.html#afc06faece3edcfa483420cd15fca3034" title="take_snap_shot &#45; takes a snap&#45;shot using timed auto&#45;focus." alt="" coords="229,71,444,112"/>
+</map>

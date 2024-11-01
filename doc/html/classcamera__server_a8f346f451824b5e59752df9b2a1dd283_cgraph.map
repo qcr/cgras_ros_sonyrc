@@ -1,0 +1,11 @@
+<map id="camera_server::camera_setting_cb" name="camera_server::camera_setting_cb">
+<area shape="rect" id="node1" title="camera_setting_cb &#45; The camers setting cation callback method" alt="" coords="5,165,181,207"/>
+<area shape="rect" id="node2" href="$classcamera__connection__manager.html#a1d16fac9189a161a9446a25a9f9dbb70" title="does_camera_have_property &#45; checks if the given key is in the property map" alt="" coords="229,5,448,47"/>
+<area shape="rect" id="node3" href="$classcamera__connection__manager.html#af055648b67ce28ec0d692b15cfdf01e0" title="get_camera_properties_json &#45; gets the camera properties as a JSON string dump." alt="" coords="231,71,446,112"/>
+<area shape="rect" id="node5" href="$classcamera__connection__manager.html#a95484252124298c301fa8cbb1cd52f35" title="get_error_message &#45; return the most recent error message" alt="" coords="231,136,446,177"/>
+<area shape="rect" id="node6" href="$slr__driver_8h.html#a38094d4c232519fd8914a9f3ea9c7d68" title=" " alt="" coords="309,202,368,229"/>
+<area shape="rect" id="node7" href="$classcamera__connection__manager.html#ae666ed90deed580038b3cdae817e32a3" title="set_camera_properties_json &#45; given a JSON string of properties, sets the camera properties" alt="" coords="231,253,446,295"/>
+<area shape="rect" id="node9" href="$classcamera__connection__manager.html#ae05b11e34ab69ee1f62238a94f2546ec" title="undo_properties &#45; attempts to undo the most recent property change." alt="" coords="231,319,446,360"/>
+<area shape="rect" id="node4" href="$slr__driver_8cpp.html#a32a451b8ed1f259f8d9b77af2b3d19bb" title=" " alt="" coords="505,78,624,105"/>
+<area shape="rect" id="node8" href="$slr__driver_8cpp.html#a447f7159379a27fd874b6e847a435385" title=" " alt="" coords="496,261,633,287"/>
+</map>

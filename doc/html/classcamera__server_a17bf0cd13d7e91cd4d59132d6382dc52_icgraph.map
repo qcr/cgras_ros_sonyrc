@@ -1,0 +1,4 @@
+<map id="camera_server::camera_reconnected_callback" name="camera_server::camera_reconnected_callback">
+<area shape="rect" id="node1" title="camera_reconnected_callback &#45; the callback executed by the camera SDK if the camera becomes reconnect..." alt="" coords="232,5,408,47"/>
+<area shape="rect" id="node2" href="$classcamera__server.html#aae6198c15877acefce7eff840acdf7b5" title="connect_to_camera &#45; attempts to initialise the SDK, enumerate cameras, and connect to the designated ..." alt="" coords="5,5,184,47"/>
+</map>
