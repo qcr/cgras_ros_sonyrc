@@ -5,6 +5,7 @@
 #include <image_transport/image_transport.h>
 #include <sensor_msgs/Image.h>
 #include <sensor_msgs/image_encodings.h>
+#include <std_msgs/String.h>
 #include <opencv2/opencv.hpp>
 #include <cv_bridge/cv_bridge.h>
 #include <actionlib/server/simple_action_server.h>
@@ -151,10 +152,14 @@ private:
     sensor_msgs::ImagePtr the_live_view_image;
     // the current snap goal
     cgras_messages::SnapGoalConstPtr curr_goal;
+    // the heartbeat publisher
+    ros::Publisher heartbeat_pub;
     // the liveview timer event
     ros::Timer liveview_timer;
     // the camera reconnect timer event
     ros::Timer reconnect_timer;
+    // the heartbeat timer event
+    ros::Timer heartbeat_timer;
     // the reconnection indication variable
     bool is_camera_reconnecting;
 
@@ -169,4 +174,10 @@ private:
      * the camera if the connection is lost.
      */
     void camera_timed_reconnect_callback(const ros::TimerEvent&);
+
+    /**
+     * @brief heartbeat_callback - the callbacak that publishes a heatbeat signal whenever the camera
+     * is runing without errors.
+     */
+    void heartbeat_callback(const ros::TimerEvent&);
 };

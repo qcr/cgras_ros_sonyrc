@@ -1,0 +1,22 @@
+@startuml
+participant Client      as Foo
+participant "Setting Action Server" as Foo1
+participant "Camera Driver" as Foo2
+entity    "Sony Camera"     as Foo3
+Foo ->> Foo1 : Send goal("set", "{"properties": {<property_key>:...}}")
+Foo1 ->> Foo2 : set_properties("{<property_key>:...}")
+loop property_id, property in [<property_key>:...]
+    Foo2 ->> Foo3 : set_property(property_id, property)
+end
+alt was_there_an_error() = false
+    Foo1 ->> Foo2 : get_properties("{<property_key>:...})
+    loop property_id, property in [<property_key>:...]
+        Foo2 <<- Foo3 : load_property(property_id)
+    end
+    Foo1 <<- Foo2 : Return std::map<std::string, std::string>
+    Foo <<- Foo1 : Send result("{"properties": {<property_key>: ...}}")
+else was_there_an_error() = true
+    Foo1 <<- Foo2 : error = get_error_message()
+    Foo <<- Foo1 : Send Abort(error)
+end
+@enduml

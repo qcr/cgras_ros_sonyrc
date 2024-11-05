@@ -1,12 +1,14 @@
 <map id="camera_server::camera_server" name="camera_server::camera_server">
 <area shape="rect" id="node1" title="camera_server &#45; The camera service contructor" alt="" coords="5,253,181,295"/>
 <area shape="rect" id="node2" href="$classcamera__server.html#a8f346f451824b5e59752df9b2a1dd283" title="camera_setting_cb &#45; The camers setting cation callback method" alt="" coords="229,188,405,229"/>
-<area shape="rect" id="node9" href="$classcamera__server.html#a8cd1a39765331bde616b525a7df9e70d" title="camera_snap_cb &#45; the camera snap action callback method" alt="" coords="229,319,405,360"/>
+<area shape="rect" id="node11" href="$classcamera__server.html#a8cd1a39765331bde616b525a7df9e70d" title="camera_snap_cb &#45; the camera snap action callback method" alt="" coords="229,319,405,360"/>
 <area shape="rect" id="node3" href="$classcamera__connection__manager.html#a1d16fac9189a161a9446a25a9f9dbb70" title="does_camera_have_property &#45; checks if the given key is in the property map" alt="" coords="453,5,672,47"/>
 <area shape="rect" id="node4" href="$classcamera__connection__manager.html#af055648b67ce28ec0d692b15cfdf01e0" title="get_camera_properties_json &#45; gets the camera properties as a JSON string dump." alt="" coords="455,71,670,112"/>
-<area shape="rect" id="node5" href="$classcamera__connection__manager.html#a95484252124298c301fa8cbb1cd52f35" title="get_error_message &#45; return the most recent error message" alt="" coords="455,319,670,360"/>
-<area shape="rect" id="node6" href="$slr__driver_8h.html#a38094d4c232519fd8914a9f3ea9c7d68" title=" " alt="" coords="533,137,592,163"/>
-<area shape="rect" id="node7" href="$classcamera__connection__manager.html#ae666ed90deed580038b3cdae817e32a3" title="set_camera_properties_json &#45; given a JSON string of properties, sets the camera properties" alt="" coords="455,188,670,229"/>
-<area shape="rect" id="node8" href="$classcamera__connection__manager.html#ae05b11e34ab69ee1f62238a94f2546ec" title="undo_properties &#45; attempts to undo the most recent property change." alt="" coords="455,253,670,295"/>
-<area shape="rect" id="node10" href="$classcamera__connection__manager.html#afc06faece3edcfa483420cd15fca3034" title="take_snap_shot &#45; takes a snap&#45;shot using timed auto&#45;focus." alt="" coords="455,384,670,425"/>
+<area shape="rect" id="node6" href="$classcamera__connection__manager.html#a95484252124298c301fa8cbb1cd52f35" title="get_error_message &#45; return the most recent error message" alt="" coords="455,319,670,360"/>
+<area shape="rect" id="node7" href="$slr__driver_8h.html#a38094d4c232519fd8914a9f3ea9c7d68" title=" " alt="" coords="533,137,592,163"/>
+<area shape="rect" id="node8" href="$classcamera__connection__manager.html#ae666ed90deed580038b3cdae817e32a3" title="set_camera_properties_json &#45; given a JSON string of properties, sets the camera properties" alt="" coords="455,188,670,229"/>
+<area shape="rect" id="node10" href="$classcamera__connection__manager.html#ae05b11e34ab69ee1f62238a94f2546ec" title="undo_properties &#45; attempts to undo the most recent property change." alt="" coords="455,253,670,295"/>
+<area shape="rect" id="node5" href="$slr__driver_8cpp.html#a32a451b8ed1f259f8d9b77af2b3d19bb" title=" " alt="" coords="729,78,848,105"/>
+<area shape="rect" id="node9" href="$slr__driver_8cpp.html#a447f7159379a27fd874b6e847a435385" title=" " alt="" coords="720,195,857,222"/>
+<area shape="rect" id="node12" href="$classcamera__connection__manager.html#afc06faece3edcfa483420cd15fca3034" title="take_snap_shot &#45; takes a snap&#45;shot using timed auto&#45;focus." alt="" coords="455,384,670,425"/>
 </map>

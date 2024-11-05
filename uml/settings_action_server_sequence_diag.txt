@@ -3,14 +3,24 @@ participant Client      as Foo
 participant "Setting Action Server" as Foo1
 participant "Camera Driver" as Foo2
 entity    "Sony Camera"     as Foo3
-Foo ->> Foo1 : Send goal("{"properties": "all"}")
+Foo ->> Foo1 : Send goal("get", "{"properties": "all"}")
 Foo1 ->> Foo2 : get_available_properties()
 Foo2 <<->> Foo3 : load_properties()
-Foo1 <<- Foo2 : Return std::map<std::string, std::string>
-Foo <<- Foo1 : Send result("{"properties": {...}}")
-Foo ->> Foo1 : Send goal("{"properties": <property_key>}")
+alt was_there_an_error() = false
+   Foo1 <<- Foo2 : Return std::map<std::string, std::string>
+   Foo <<- Foo1 : Send result("{"properties": {...}}")
+else was_there_an_error() = true
+    Foo1 <<- Foo2 : error = get_error_message()
+    Foo <<- Foo1 : Send Abort(error)
+end
+Foo ->> Foo1 : Send goal("get", "{"properties": <property_key>}")
 Foo1 ->> Foo2 : get_property("<property_key>")
 Foo2 <<->> Foo3 : load_property(property_id)
-Foo1 <<- Foo2 : Return std::map<std::string, std::string>
-Foo <<- Foo1 : Send result("{"properties": {<property_key>: ...}}")
+alt was_there_an_error() = false
+   Foo1 <<- Foo2 : Return std::map<std::string, std::string>
+   Foo <<- Foo1 : Send result("{"properties": {...}}")
+else was_there_an_error() = true
+    Foo1 <<- Foo2 : error = get_error_message()
+    Foo <<- Foo1 : Send Abort(error)
+end
 @enduml

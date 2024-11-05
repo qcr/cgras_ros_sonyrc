@@ -14,10 +14,14 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     std::string setting_top;
     // the live-view topic
     std::string liveview_top;
+    // the heartbeat topic
+    std::string heartbeat_top;
     // the live-view rate
     double liveview_rate = 15.0;
-    // the camera reconnect rate ram_path
+    // the camera reconnect rate
     double camera_reconnect_rate = 0.5;
+    // the heartbeat rate
+    double heartbeat_rate = 2.0;
 
     if (!ros::param::get("snap_topic", snap_top) ) {
         snap_top = "cslics/cgras/camera/snap";
@@ -31,6 +35,10 @@ camera_server::camera_server(ros::NodeHandle * nh) {
         liveview_top = "/cgras/camera/liveview";
         ROS_INFO("Failed to load liveview_topic from the parameter server, using %s instead.", liveview_top.c_str());
     }
+    if (!ros::param::get("heartbeat_topic", heartbeat_top)) {
+        heartbeat_top = "/cgras/camera/heartbeat";
+        ROS_INFO("Failed to load heartbeat_topic from the parameter server, using %s instead.", heartbeat_top.c_str());
+    }
     if (!ros::param::get("liveview_frame_rate", liveview_rate)) {
         liveview_rate = 15.0;
         ROS_INFO("Failed to load liveview_frame_rate from the parameter server, using %f instead.", liveview_rate);
@@ -39,10 +47,22 @@ camera_server::camera_server(ros::NodeHandle * nh) {
         camera_reconnect_rate = 0.5;
         ROS_INFO("Failed to load camera_reconnect_rate from the parameter server, using %f instead.", camera_reconnect_rate);
     }
+    if (!ros::param::get("heartbeat_rate", heartbeat_rate)) {
+        heartbeat_rate = 2.0;
+        ROS_INFO("Failed to load heartbeat_rate from the parameter server, using %f instead.", heartbeat_rate);
+    }
     if (!ros::param::get("ram_path", ram_path)) {
         // get the current working path
         ram_path = fs::current_path().native();
         ROS_INFO("Failed to load ram_path from the parameter server, using %s instead.", ram_path.c_str());
+    }
+    // get the ram path
+    fs::path dirPath(ram_path);
+    // if the directory does not exist
+    if (!fs::exists(dirPath) || !fs::is_directory(dirPath)) {
+        // get the current working path
+        ram_path = fs::current_path().native();
+        ROS_INFO("Error: The (ram_path) path %s does not exist, using %s instead.", dirPath.string().c_str(), ram_path.c_str());
     }
     // create the snap service
     snap_server = new camera_snap_action(*this_nh, snap_top,
@@ -61,6 +81,8 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     image_transport_hints = new image_transport::TransportHints("compressed");
     // create the liveview publisher
     live_view_publisher = live_view_image_trans->advertise(liveview_top, 1);
+    // create the heartbeat publisher
+    heartbeat_pub = this_nh->advertise<std_msgs::String>(heartbeat_top, 1);
     // create an SDK camera manager
     cam_man = new camera_connection_manager();
     // initialise the live-view image
@@ -70,6 +92,11 @@ camera_server::camera_server(ros::NodeHandle * nh) {
                                           &camera_server::liveview_timer_callback, this);
     // make sure the timer is not started
     liveview_timer.stop();
+    // create the heartbeat timer event
+    heartbeat_timer = this_nh->createTimer(ros::Duration(heartbeat_rate),
+                                           &camera_server::heartbeat_callback, this);
+    // make sure the heartbeat timer is not started yet
+    heartbeat_timer.stop();
     // create the camera reconnect timer event
     reconnect_timer = this_nh->createTimer(ros::Duration(1.0/camera_reconnect_rate),
                                          &camera_server::camera_timed_reconnect_callback, this);
@@ -132,6 +159,8 @@ bool camera_server::connect_to_camera(void) {
         ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
         return false;
     }
+    // set the snap-shot file path
+    cam_man->set_snap_shot_file_path(ram_path);
     // set the camera callbacks
     cam_man->set_connection_state_callbacks(std::bind(&camera_server::camera_disconnected_callback, this),
                                             std::bind(&camera_server::camera_reconnected_callback, this));
@@ -354,6 +383,8 @@ void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
     if (!cam_man->is_camera_connected()) {
         // start the reconnect event
         reconnect_timer.start();
+        // stop heatbeat
+        heartbeat_timer.stop();
         // stop the live-view
         liveview_timer.stop();
         ROS_INFO("LIVE VIEW STOPPED!");
@@ -378,6 +409,8 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
         reconnect_timer.stop();
         // start the live-view again
         liveview_timer.start();
+        // start heatbeat
+        heartbeat_timer.start();
         // no longer reconnecting
         is_camera_reconnecting = false;
         ROS_INFO("LIVE VIEW STARTED!");
@@ -394,6 +427,8 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
         ros::Duration(2.0).sleep();
         // start the live-view
         liveview_timer.start();
+        // start heatbeat
+        heartbeat_timer.start();
         // no longer reconnecting
         is_camera_reconnecting = false;
         ROS_INFO("LIVE VIEW STARTED!");
@@ -407,6 +442,8 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
 void camera_server::camera_disconnected_callback(void) {
     // stop live-view
     liveview_timer.stop();
+    // stop heartbeat
+    heartbeat_timer.stop();
     // indicating the camera is reconnecting
     is_camera_reconnecting = true;
 }
@@ -418,6 +455,8 @@ void camera_server::camera_disconnected_callback(void) {
 void camera_server::camera_reconnected_callback(void) {
     // start live-view
     liveview_timer.start();
+    // start heatbeat
+    heartbeat_timer.start();
     // indicating the camera is connected
     is_camera_reconnecting = false;
 }
@@ -485,4 +524,17 @@ void camera_server::camera_snap_shot_file_callback(std::string filepath) {
         // send the success result
         snap_server->setSucceeded(camera_snap_result);
     }
+}
+
+/**
+ * @brief heartbeat_callback - the callbacak that publishes a heatbeat signal whenever the camera
+ * is runing without errors.
+ */
+void camera_server::heartbeat_callback(const ros::TimerEvent&) {
+    // define a message
+    std_msgs::String msg;
+    // set the data
+    msg.data = "OK";
+    // publish ok
+    heartbeat_pub.publish(msg);
 }

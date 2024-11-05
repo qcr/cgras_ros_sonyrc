@@ -1,0 +1,13 @@
+@startuml
+participant Client      as Foo
+participant "Setting Action Server" as Foo1
+participant "Camera Driver" as Foo2
+entity    "Sony Camera"     as Foo3
+Foo ->> Foo1 : Send goal("get", "{"properties": "all"}")
+Foo1 ->> Foo2 : get_available_properties()
+Foo ->> Foo1 : Send goal("{"get", "properties": <property_key>}")
+Foo1 ->> Foo2 : get_property("<property_key>")
+Foo2 <<-->> Foo3 : ERROR
+Foo1 <<- Foo2 : error = get_error_message()
+Foo <<- Foo1 : Send Abort(error)
+@enduml

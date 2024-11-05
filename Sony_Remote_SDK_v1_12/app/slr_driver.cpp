@@ -661,6 +661,8 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     prev_available_settings = new JSONPropertyMap();
     // can't undo any properties yet
     can_undo_properties = false;
+    // set the AF shutter mode S1 exposure time
+    exposure_time = 1.0;
     // get the property code to name mapping
     make_property_code_mapping();
 }
@@ -698,6 +700,8 @@ bool slr_driver::set_save_path(std::string & path) {
         error_msg = "Error: Failed to set path " + path + " to the camera save info.";
         return false;
     }
+    // update the save path
+    save_path = path;
     return true;
 }
 
@@ -1028,6 +1032,15 @@ bool slr_driver::load_properties_min(void) {
                 break;
         }
     }
+    // create JSON-ify property
+    (*available_settings)["s1_exposure_time"].name = "S1 Exposure Time";
+    Property & tmp_prop = (*available_settings)["s1_exposure_time"];
+    tmp_prop.writable = true;
+    tmp_prop.value = exposure_time;
+    tmp_prop.value_readable = std::to_string(static_cast<int>(exposure_time));
+    tmp_prop.possible_values = {1, 30000, 1};
+    tmp_prop.step = 1;
+    tmp_prop.possible_values_readable = {"1ms", "30000ms", "1ms"};
     // was successful
     return true;
 }
@@ -1080,7 +1093,7 @@ bool slr_driver::undo_last_properties_change(void) {
     JSONPropertyMap writable_props;
     // for properties in previous
     for (const auto & pair : (*prev_available_settings)) {
-        // if the property waas writable
+        // if the property was writable
         if (pair.second.writable) {
             writable_props[pair.first] = pair.second;
         }
@@ -1208,9 +1221,15 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
                 error_msg += "Property called " + pair.first + " was not writable; ";
             }
         } else {
-            // set the error state
-            error_check = true;
-            error_msg += "Could not find property code for " + pair.first + "; ";
+            // if the the key is for S1 exposure time
+            if (pair.first == "S1_exposure_time") {
+                // set the exposure time
+                exposure_time = (double)pair.second.value;
+            } else {
+                // set the error state
+                error_check = true;
+                error_msg += "Could not find property code for " + pair.first + "; ";
+            }
         }
     }
     // return the error state
@@ -1286,7 +1305,6 @@ void slr_driver::OnWarning(CrInt32u warning) {
             break;
         case SCRSDK::CrWarning_ContentsTransferMode_CanceledFromCamera:
             cli::tout << "\nContent transfer mode canceled.\n";
-            cli::tout << "If you want to continue content transfer, input '0' to return to the TOP-MENU and connect again.\n\n";
             break;
         case SCRSDK::CrWarning_CameraSettings_Read_Result_OK:
             cli::tout << "\nConfiguration file read successfully.\n\n";

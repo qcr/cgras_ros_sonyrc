@@ -1,0 +1,40 @@
+@startuml
+participant Client as Foo
+participant "Setting Action Server" as Foo1
+participant "Camera Driver" as Foo2
+entity "Sony Camera" as Foo3
+
+== White Balance Calibration ==
+
+Foo -> Foo1: Send goal "get" with "white_balance"
+Foo1 -> Foo2: requestWhiteBalanceCalibration()
+Foo2 -> Foo3: captureLiveViewImage()
+Foo3 -> Foo2: Return live-view image
+Foo2 -> Foo2: analyzeImageForWhiteBalance(image)
+Foo2 -> Foo2: adjustWhiteBalance("Manual")
+Foo2 -> Foo1: Return JSON { "white_balance": "Manual" }
+Foo1 -> Foo: Return JSON { "white_balance": "Manual" }
+
+== Color Temperature Adjustment ==
+
+Foo -> Foo1: Send goal "get" with "colortemp"
+Foo1 -> Foo2: requestColorTemperatureCalibration()
+Foo2 -> Foo3: captureLiveViewImage()
+Foo3 -> Foo2: Return live-view image
+Foo2 -> Foo2: analyzeImageForColorTemperature(image)
+Foo2 -> Foo2: adjustColorTemperature(5500)
+Foo2 -> Foo1: Return JSON { "colortemp": "5500K" }
+Foo1 -> Foo: Return JSON { "colortemp": "5500K" }
+
+== Exposure and ISO Calibration ==
+
+Foo -> Foo1: Send goal "get" with "exposure_bias_compensation"
+Foo1 -> Foo2: requestExposureAndISOCalibration()
+Foo2 -> Foo3: captureLiveViewImage()
+Foo3 -> Foo2: Return live-view image
+Foo2 -> Foo2: analyzeImageForExposureAndISO(image)
+Foo2 -> Foo2: adjustExposure("+1")
+Foo2 -> Foo2: adjustISO(100)
+Foo2 -> Foo1: Return JSON { "exposure_bias_compensation": "+1", "iso_sensitivity": "100" }
+Foo1 -> Foo: Return JSON { "exposure_bias_compensation": "+1", "iso_sensitivity": "100" }
+@enduml

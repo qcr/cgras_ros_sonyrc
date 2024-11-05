@@ -4,7 +4,9 @@ ram_path: "/home/qcr/cgras_data"
 snap_topic: "/cgras/camera/snap"
 setting_topic: "/cgras/camera/setting"
 liveview_topic: "/cgras/camera/liveview"
+heartbeat_topic: "/cgras/camera/heartbeat"
 liveview_frame_rate: 15.0
 camera_reconnect_rate: 0.5 # The Hz rate for attempting camera reconnect ina catastrophic disconnect
+heartbeat_rate: 2.0 # every two seconds
 
 # camera configuration parameters

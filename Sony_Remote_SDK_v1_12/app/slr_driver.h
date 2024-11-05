@@ -243,6 +243,12 @@ public:
     void shutter_up(void);
 
     /**
+     * @brief get_S1_exposure_time - returns the exposure time in ms used in S1 shooting
+     * @return double : exposure time in ms
+     */
+    double get_S1_exposure_time(void) { return exposure_time; }
+
+    /**
      * @brief on_disconnected_callback - set the callback function that executes whenever
      * the camera becomes disconnected.
      * @param cb : the callback function of type CallbackType
@@ -337,6 +343,8 @@ private:
     bool can_undo_properties;
     // the property enum to name map
     std::map<uint32_t, std::string> enumMap;
+    // the exposure time in ms
+    double exposure_time;
     // make the property code map
     void make_property_code_mapping(void);
 };
@@ -427,6 +435,15 @@ public:
      * @return bool : true if the camera is connected, false otherwise
      */
     bool is_camera_connected(void);
+
+    /**
+     * @brief set_snap_shot_file_path - sets the path to the location where the Sony Remote Camera SDK
+     * will store the snap-shot image file.
+     * @param path : the snap-shot file path
+     * @return bool : true if successful and false otherwise
+     * @pre this->is_camera_connected() == true
+     */
+    bool set_snap_shot_file_path(std::string & path) { return the_camera->set_save_path(path); }
 
     /**
      * @brief get_live_view_image - returns a pointer to the live-view openCV2 image matrix.
