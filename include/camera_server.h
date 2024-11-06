@@ -162,6 +162,12 @@ private:
     ros::Timer heartbeat_timer;
     // the reconnection indication variable
     bool is_camera_reconnecting;
+    // the conditional variable for when the camera has taken a snapshot
+    std::condition_variable snapshot_cv;
+    // the focus mutex
+    std::mutex snapshot_mutex;
+    // the focus state warning variable
+    bool is_snapshot = false;
 
     /**
      * @brief liveview_timer_callback - the callback function for processing live-view image

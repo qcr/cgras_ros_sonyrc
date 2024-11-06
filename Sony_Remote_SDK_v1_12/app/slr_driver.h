@@ -10,6 +10,8 @@
 #include <vector>
 #include <thread>
 #include <chrono>
+#include <mutex>
+#include <condition_variable>
 #include <opencv2/opencv.hpp>
 #include <nlohmann/json.hpp>
 #include "CRSDK/CameraRemote_SDK.h"
@@ -17,6 +19,7 @@
 #include "ConnectionInfo.h"
 #include "Text.h"
 #include <filesystem>
+
 namespace fs = std::filesystem;
 
 using json = nlohmann::json;
@@ -96,6 +99,7 @@ bool test_camera_pid(std::string pid);
 // Define the callback function type
 typedef std::function<void(void)> CallbackType;
 typedef std::function<void(std::string)> CallbackStringType;
+typedef std::function<void(unsigned int)> CallbackUIntType;
 // define the properties map
 typedef std::map<std::string, Property> JSONPropertyMap;
 typedef std::map<SCRSDK::CrDevicePropertyCode, Property> PropertyMap;
@@ -110,7 +114,6 @@ typedef std::map<SCRSDK::CrDevicePropertyCode, Property> PropertyMap;
 class slr_driver : public cli::CameraDevice {
 
 public:
-
     /**
      * @brief slr_driver - constructs the driver class of camera device
      *
@@ -219,28 +222,32 @@ public:
 
     /**
      * @brief shutter_half_press_down - sets the shutter in half press down in auto focus.
+     * @return bool : true if successful and false otherwise
      * @pre camera must in AF mode
      * @post must be succeeded by this->shutter_half_press_up();
      */
-    void shutter_half_press_down(void);
+    bool shutter_half_press_down(void);
 
     /**
      * @brief shutter_half_press_up - sets the shutter in half press up in auto focus.
+     * @return bool : true if successful and false otherwise
      * @pre camera must in AF mode and this->shutter_half_press_down() has been called.
      */
-    void shutter_half_press_up(void);
+    bool shutter_half_press_up(void);
 
     /**
      * @brief shutter_down - sets the shutter down in single snapshot.
+     * @return bool : true if successful and false otherwise
      * @post must be succeeded by this->shutter_up()
      */
-    void shutter_down(void);
+    bool shutter_down(void);
 
     /**
      * @brief shutter_up - sets the shutter up in single snapshot.
+     * @return bool : true if successful and false otherwise
      * @pre must succeed this->shutter_down()
      */
-    void shutter_up(void);
+    bool shutter_up(void);
 
     /**
      * @brief get_S1_exposure_time - returns the exposure time in ms used in S1 shooting
@@ -268,6 +275,13 @@ public:
      * @param cb : the callback function of type CallbackStringType
      */
     void on_file_download_callback(CallbackStringType cb) { on_file_download = cb; }
+
+    /**
+     * @brief on_focus_warn_callback - set the callback function that executes whenever
+     * the camera has acquired a focus state.
+     * @param cb : the callback function of type CallbackUIntType
+     */
+    void on_focus_warn_callback(CallbackUIntType cb) { on_focus_warn = cb; }
 
     //////// functions overridden from cli::CameraDevice //////////
 
@@ -307,6 +321,19 @@ public:
     void OnWarning(CrInt32u warning);
 
     /**
+     * @brief OnWarningExt - overloaded from cli::CameraDevice - callback whenever there is an extended
+     * warning pattern. This callback is being usedto decide when the camera is in focus.
+     * @param warning : the class of warning {0x00060001: CrWarningExt_AFStatus,
+     * 0x00060002: CrWarningExt_OperationResults}
+     * @param param1 : 0x00000001: CrWarningExt_AFStatusParam_Unlocked,
+     * 0x00000002: CrWarningExt_AFStatusParam_Focused_AF_S,
+     * 0x00000003: CrWarningExt_AFStatusParam_NotFocused_AF_S
+     * @param param2 : see SDK doc
+     * @param param3 : see SDK doc
+     */
+    void OnWarningExt(CrInt32u warning, CrInt32 param1, CrInt32 param2, CrInt32 param3);
+
+    /**
      * @brief OnCompleteDownload - overloaded from cli::CameraDevice - the callback that notifies the
      * completion of a file download
      * @param filename : the file path
@@ -335,6 +362,8 @@ private:
     CallbackType on_reconnect_callback;
     // the on image download callback
     CallbackStringType on_file_download;
+    // the focus acquired callback
+    CallbackUIntType on_focus_warn;
     // the available settings JSON string
     JSONPropertyMap * available_settings;
     // the previous set of properties
@@ -515,6 +544,13 @@ public:
      */
     bool undo_properties(void);
 
+    /**
+     * @brief on_focus_warn_callback - the callback function to capture when the camera
+     * has acquired a focus state
+     * @param val : the focus state
+     */
+    void on_focus_warn_callback(unsigned int val);
+
 
 private:
     // the SDK initialisation variable
@@ -543,6 +579,14 @@ private:
     double focus_acquisition_sample_time;
     // the exposure time in milliseconds
     double exposure_time_ms;
+    // the conditional varaible for when the camera is in focus
+    std::condition_variable focus_cv;
+    // the focus mutex
+    std::mutex focus_mutex;
+    // the focus state warning variable
+    bool is_focus_warn = false;
+    // the in focus warning value
+    unsigned int in_focus_warn_val = 0;
     // applies Variance of the Laplacian method to compute focus performance
     double measure_focus_performance(void);
     // Function to estimate focus acquisition time using ROS

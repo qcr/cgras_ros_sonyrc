@@ -212,6 +212,9 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             camera_snap_result.error += *cam_man->get_error_message();
             // send the result aborted
             snap_server->setAborted(camera_snap_result);
+        } else {
+            // wait a a second before for file transfers
+            ros::Duration(1.0).sleep();
         }
     } else {
         // set error message
@@ -239,6 +242,7 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
     }
     // get the goal command
     std::string goal_command = goal->command;
+    cli::tout << "Got Goal command " << goal_command << " with data " << goal->data << "\n";
     json config_list;
     // try to get config list
     try {

@@ -1,6 +1,6 @@
 use_camera: True
 cgras_home: "/home/qcr/cgras_data"
-ram_path: "/home/qcr/cgras_data"
+ram_path: "/home/projects/Pictures"
 snap_topic: "/cgras/camera/snap"
 setting_topic: "/cgras/camera/setting"
 liveview_topic: "/cgras/camera/liveview"

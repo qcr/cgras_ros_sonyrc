@@ -8,7 +8,7 @@ class CameraSettingTest : public ::testing::Test {
 protected:
     void SetUp() override {
         // Initialize the ROS node handle and action client
-        client = new actionlib::SimpleActionClient<cgras_messages::CameraSettingAction>("camera_setting_action", true);
+        client = new actionlib::SimpleActionClient<cgras_messages::CameraSettingAction>("/cgras/camera/setting", true);
         client->waitForServer();
     }
 

@@ -145,11 +145,11 @@ camera_connection_manager::camera_connection_manager(void) {
     // initialise the focus acquisition difference threshold
     focus_acquisition_threshold = 0.1;
     // initialise the number of samples for focus acquisition
-    num_acquisition_iterations = 1000;
+    num_acquisition_iterations = 5;
     // initialise the sample delay in seconds
     focus_acquisition_sample_time = 0.1;
     // initialise the exposure time in milliseconds
-    exposure_time_ms = 0.035;
+    exposure_time_ms = 35.0;
     // the initial live-view image
     live_view_image = new cv::Mat(cv::Mat::zeros(480, 640, CV_8UC3));
     // the initial live view in grayscale
@@ -300,6 +300,9 @@ bool camera_connection_manager::get_first_camera(void) {
             // convert to string
             camera_pid = std::string(stream.str());
             // cli::tout << "PID from device " << camera_pid << "\n";
+            // set the focus callback
+            the_camera->on_focus_warn_callback(std::bind(&camera_connection_manager::on_focus_warn_callback,
+                                                         this, std::placeholders::_1));
             // return the camera creation state
             return true;
         }
@@ -362,24 +365,59 @@ bool camera_connection_manager::take_snap_shot(void) {
         error_msg = "Error: Camera is not in an AF mode but in (" + (*props)["focus_mode"].value_readable + ") mode.";
         return false;
     }
+    // get the exposure time
+    exposure_time_ms = the_camera->get_S1_exposure_time();
     // set shutter to half button down
-    the_camera->shutter_half_press_down();
-    // block until the camera is in focus
-    double performance = estimate_focus_acquisition_time(focus_acquisition_threshold,
-                                                         num_acquisition_iterations,
-                                                         focus_acquisition_sample_time);
+    if (!the_camera->shutter_half_press_down() ) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return false;
+    }
+
+    // Wait for in-focus callback
+    {
+        std::unique_lock<std::mutex> lock(focus_mutex);
+        is_focus_warn = false;  // Reset focus status
+        focus_cv.wait(lock, [this] { return is_focus_warn; });
+        if (in_focus_warn_val == 2) {
+            cli::tout << "Focus Acquired! \n";
+        } else {
+            cli::tout << "Focus was not acquired! \n";
+        }
+    }
+
     // set the shutter full down
-    the_camera->shutter_down();
+    if(!the_camera->shutter_down()) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return false;
+    }
     // Wait the exposure time
-    std::this_thread::sleep_for(std::chrono::duration<double>(exposure_time_ms));
+    std::this_thread::sleep_for(35ms);
     // shutter up
-    the_camera->shutter_up();
+    if (!the_camera->shutter_up() ) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return false;
+    }
     // wait a moment before releasing the half-press lock
     std::this_thread::sleep_for(1s);
     // release the half-press lock
-    the_camera->shutter_half_press_up();
-    // performance must be positive
-    return (performance >= 0.0);
+    if (!the_camera->shutter_half_press_up() ) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return false;
+    }
+    // success
+    return true;
 }
 
 /**
@@ -452,7 +490,7 @@ double camera_connection_manager::measure_focus_performance(void) {
 // Function to estimate focus acquisition time using ROS
 double camera_connection_manager::estimate_focus_acquisition_time(double focus_threshold,
                                                                   unsigned int max_attempts,
-                                                                  double sample_delay_secs) {
+                                                                  double sample_delay_msecs) {
     // set the current error check
     error_check = false;
     // set the current error message
@@ -470,9 +508,11 @@ double camera_connection_manager::estimate_focus_acquisition_time(double focus_t
         }
         // Measure the current focus performance
         double current_focus = measure_focus_performance();
+        cli::tout << "Curr focus " << current_focus << "\n";
 
         // Calculate the change in focus
         focus_change = std::abs(current_focus - previous_focus);
+        cli::tout << "Focus change " << focus_change << "\n";
 
         // Check if focus change is below the threshold, indicating stabilization
         if ((focus_change < focus_threshold) && (attempt > 0)) {
@@ -484,7 +524,7 @@ double camera_connection_manager::estimate_focus_acquisition_time(double focus_t
         attempt++;
 
         // Wait for the specified delay before the next check
-        std::this_thread::sleep_for(std::chrono::duration<double>(sample_delay_secs));
+        std::this_thread::sleep_for(std::chrono::duration<double>(sample_delay_msecs));
     }
     // return the performance
     return focus_change;
@@ -628,6 +668,22 @@ bool camera_connection_manager::undo_properties(void) {
 }
 
 /**
+ * @brief on_focus_warn_callback - the callback function to capture when the camera
+ * has acquired a focus state
+ * @param val : the focus state
+ */
+void camera_connection_manager::on_focus_warn_callback(unsigned int val) {
+    // lock the focus mutex
+    std::lock_guard<std::mutex> lock(focus_mutex);
+    // set he focus warning state
+    is_focus_warn = true;
+    // set the value
+    in_focus_warn_val = val;
+    // notify the focus
+    focus_cv.notify_one();
+}
+
+/**
  * @brief slr_driver - constructs the driver class
  */
 slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camera_info):
@@ -655,6 +711,8 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     on_reconnect_callback = nullptr;
     // initialise the on file download callback
     on_file_download = nullptr;
+    // on focus warn callback
+    on_focus_warn = nullptr;
     // initialise the available settings json
     available_settings = new JSONPropertyMap();
     // initialise the available settings json
@@ -662,7 +720,7 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     // can't undo any properties yet
     can_undo_properties = false;
     // set the AF shutter mode S1 exposure time
-    exposure_time = 1.0;
+    exposure_time = 35.0;
     // get the property code to name mapping
     make_property_code_mapping();
 }
@@ -1082,6 +1140,9 @@ JSONPropertyMap * slr_driver::get_selected_properties_as_json(void) {
      * @return bool : true is successful, otherwise false
      */
 bool slr_driver::undo_last_properties_change(void) {
+    // set the error state
+    error_check = false;
+    error_msg = "";
     // if cannot undo
     if (!can_undo_properties) {
         // set the error state
@@ -1104,50 +1165,97 @@ bool slr_driver::undo_last_properties_change(void) {
 
 /**
  * @brief shutter_half_press_down - sets the shutter in half press down in auto focus.
+ * @return bool : true if successful and false otherwise
  * @pre camera must in AF mode
  * @post must be succeeded by this->shutter_full_press_up();
  */
-void slr_driver::shutter_half_press_down(void) {
+bool slr_driver::shutter_half_press_down(void) {
+    // set the error state
+    error_check = false;
+    error_msg = "";
     // Shutter Half Press down
     SCRSDK::CrDeviceProperty prop;
     prop.SetCode(SCRSDK::CrDevicePropertyCode::CrDeviceProperty_S1);
     prop.SetCurrentValue(SCRSDK::CrLockIndicator::CrLockIndicator_Locked);
     prop.SetValueType(SCRSDK::CrDataType::CrDataType_UInt16);
-    SCRSDK::SetDeviceProperty(m_device_handle, &prop);
+    SCRSDK::CrError err = SCRSDK::SetDeviceProperty(m_device_handle, &prop);
+    //cli::tout << "Shutter half down " << err << "\n";
+    if (CR_FAILED(err)) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: Failed at shutter half-press down code =" + std::to_string(err);
+        return false;
+    }
+    return true;
 }
 
 /**
  * @brief shutter_half_press_up - sets the shutter in half press up in auto focus.
+ * @return bool : true if successful and false otherwise
  * @pre camera must in AF mode and this->shutter_half_press_down() has been called.
  */
-void slr_driver::shutter_half_press_up(void) {
+bool slr_driver::shutter_half_press_up(void) {
+    // set the error state
+    error_check = false;
+    error_msg = "";
     // Shutter half press up
     SCRSDK::CrDeviceProperty prop;
     prop.SetCode(SCRSDK::CrDevicePropertyCode::CrDeviceProperty_S1);
     prop.SetCurrentValue(SCRSDK::CrLockIndicator::CrLockIndicator_Unlocked);
     prop.SetValueType(SCRSDK::CrDataType::CrDataType_UInt16);
-    SCRSDK::SetDeviceProperty(m_device_handle, &prop);
+    SCRSDK::CrError err = SCRSDK::SetDeviceProperty(m_device_handle, &prop);
+    //cli::tout << "Shutter half up " << err << "\n";
+    if (CR_FAILED(err)) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: Failed at shutter half-press up code =" + std::to_string(err);
+        return false;
+    }
+    return true;
 }
 
 /**
  * @brief shutter_down - sets the shutter down in single snapshot.
+ * @return bool : true if successful and false otherwise
  * @post must be succeeded by this->shutter_up()
  */
-void slr_driver::shutter_down(void) {
+bool slr_driver::shutter_down(void) {
+    // set the error state
+    error_check = false;
+    error_msg = "";
     // set the shutter down
-    SCRSDK::SendCommand(m_device_handle, SCRSDK::CrCommandId::CrCommandId_Release,
+    SCRSDK::CrError err = SCRSDK::SendCommand(m_device_handle, SCRSDK::CrCommandId::CrCommandId_Release,
                         SCRSDK::CrCommandParam::CrCommandParam_Down);
-
+    //cli::tout << "Shutter down " << err << "\n";
+    if (CR_FAILED(err)) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: Failed at shutter full down code =" + std::to_string(err);
+        return false;
+    }
+    return true;
 }
 
 /**
  * @brief shutter_up - sets the shutter up in single snapshot.
+ * @return bool : true if successful and false otherwise
  * @pre must succeed this->shutter_down()
  */
-void slr_driver::shutter_up(void) {
+bool slr_driver::shutter_up(void) {
+    // set the error state
+    error_check = false;
+    error_msg = "";
     // set the shutter up
-    SCRSDK::SendCommand(m_device_handle, SCRSDK::CrCommandId::CrCommandId_Release,
+    SCRSDK::CrError err = SCRSDK::SendCommand(m_device_handle, SCRSDK::CrCommandId::CrCommandId_Release,
                         SCRSDK::CrCommandParam::CrCommandParam_Up);
+    //cli::tout << "Shutter up " << err << "\n";
+    if (CR_FAILED(err)) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: Failed at shutter full up code =" + std::to_string(err);
+        return false;
+    }
+    return true;
 }
 
 /**
@@ -1222,7 +1330,7 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
             }
         } else {
             // if the the key is for S1 exposure time
-            if (pair.first == "S1_exposure_time") {
+            if (pair.first == "s1_exposure_time") {
                 // set the exposure time
                 exposure_time = (double)pair.second.value;
             } else {
@@ -1380,6 +1488,40 @@ void slr_driver::OnWarning(CrInt32u warning) {
             break;
         default:
             return;
+    }
+}
+
+void slr_driver::OnWarningExt(CrInt32u warning, CrInt32 param1, CrInt32 param2, CrInt32 param3) {
+    cli::tout << "<Receive>\n";
+    printf("warning: 0x%08X\n", warning);
+    printf(" param1: 0x%08X\n", param1);
+    printf(" param2: 0x%08X\n", param2);
+    printf(" param3: 0x%08X\n", param3);
+    cli::tout << "\n<warning>\n";
+    cli::tout << " 0x00060001: CrWarningExt_AFStatus\n";
+    cli::tout << "             <param1> enum CrWarningExt_AFStatusParam\n";
+    cli::tout << "                      0x00000001: CrWarningExt_AFStatusParam_Unlocked\n";
+    cli::tout << "                      0x00000002: CrWarningExt_AFStatusParam_Focused_AF_S\n";
+    cli::tout << "                      0x00000003: CrWarningExt_AFStatusParam_NotFocused_AF_S\n";
+    cli::tout << "                      etc.\n";
+    cli::tout << " 0x00060002: CrWarningExt_OperationResults\n";
+    cli::tout << "             <param1> enum CrSdkApi\n";
+    cli::tout << "                      0x00000002: CrSdkApi_SetDeviceProperty\n";
+    cli::tout << "                      0x00000003: CrSdkApi_SendCommand\n";
+    cli::tout << "             <param2> CrDevicePropertyCode or CrCommandId\n";
+    cli::tout << "             <param3> enum CrWarningExt_OperationResultsParam\n";
+    cli::tout << "                      0x00000000: CrWarningExt_OperationResultsParam_Invalid\n";
+    cli::tout << "                      0x00000001: CrWarningExt_OperationResultsParam_OK\n";
+    cli::tout << "                      0x00000002: CrWarningExt_OperationResultsParam_NG\n";
+    cli::tout << "                      etc.\n";
+
+    // if the warning gives a focus state
+    if (warning == SCRSDK::CrWarningExt_AFStatus && param1 > 1) {
+        // if the on focus warn callback is not null
+        if (on_focus_warn != nullptr) {
+            // callback
+            on_focus_warn((unsigned int)param1);
+        }
     }
 }
 
