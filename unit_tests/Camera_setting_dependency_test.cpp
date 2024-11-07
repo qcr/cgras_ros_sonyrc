@@ -70,7 +70,11 @@ TEST_F(CameraSettingDependencyTest, AllPropertiesWritableInManualMode) {
     };
 
     Json::Value root;
+    root["properties"]["exposure_program_mode"]["name"] = "Exposure Program Mode";
+    root["properties"]["exposure_program_mode"]["value_readable"] = "4";
     root["properties"]["exposure_program_mode"]["value"] = 4; // Manual mode
+    root["properties"]["focus_mode"]["name"] = "Focus Mode";
+    root["properties"]["focus_mode"]["value_readable"] = "1";
     root["properties"]["focus_mode"]["value"] = 1;            // Set to MF (Manual Focus)
 
     Json::StreamWriterBuilder writer;
@@ -88,7 +92,11 @@ TEST_F(CameraSettingDependencyTest, AllPropertiesWritableInAperturePriority) {
     };
 
     Json::Value root;
+    root["properties"]["exposure_program_mode"]["name"] = "Exposure Program Mode";
+    root["properties"]["exposure_program_mode"]["value_readable"] = "3";
     root["properties"]["exposure_program_mode"]["value"] = 3; // Aperture Priority mode
+    root["properties"]["focus_mode"]["name"] = "Focus Mode";
+    root["properties"]["focus_mode"]["value_readable"] = "6";
     root["properties"]["focus_mode"]["value"] = 6;            // Set to DMF (Direct Manual Focus)
 
     Json::StreamWriterBuilder writer;
@@ -106,7 +114,11 @@ TEST_F(CameraSettingDependencyTest, AllPropertiesWritableInShutterPriority) {
     };
 
     Json::Value root;
+    root["properties"]["exposure_program_mode"]["name"] = "Exposure Program Mode";
+    root["properties"]["exposure_program_mode"]["value_readable"] = "2";
     root["properties"]["exposure_program_mode"]["value"] = 2; // Shutter Priority mode
+    root["properties"]["focus_mode"]["name"] = "Focus Mode";
+    root["properties"]["focus_mode"]["value_readable"] = "2";
     root["properties"]["focus_mode"]["value"] = 2;            // AF-S mode, testing shutter priority dependencies
 
     Json::StreamWriterBuilder writer;

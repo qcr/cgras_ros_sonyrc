@@ -80,10 +80,20 @@ json propertyToJson(const Property & property) {
     };
 }
 
-void PropertyFromJson(Property & property, const json & j) {
+bool PropertyFromJson(Property & property, const json & j) {
+    // keys to check
+    std::vector<std::string> keys_to_check = {"name", "value", "value_readable"};
+    // check the keys
+    for (const auto & key : keys_to_check) {
+        if (!j.contains(key)) {
+            return false; // Return false if any key is missing
+        }
+    }
+    // set the property
     property.name = j["name"];
     property.value = j["value"];
     property.value_readable = j["value_readable"];
+    return true;
 }
 
 /**
@@ -292,7 +302,7 @@ bool camera_connection_manager::get_first_camera(void) {
         if (TEXT("USB") == cam_type) {
             // create the camera
             the_camera.reset(new slr_driver(i+1, cam_inf));
-            // define a string streamPropertyFromJson(Property& property, json j)
+            // define a string stream
             std::stringstream stream;
             // get the camera pid to hex
             stream << std::setfill ('0') << std::setw(sizeof(short) << 1) <<
@@ -632,7 +642,13 @@ bool camera_connection_manager::set_camera_properties_json(json & props) {
         // get the property as JSON
         json pr = prop.value();
         // get the property value
-        PropertyFromJson(p, pr);
+        if (!PropertyFromJson(p, pr) ) {
+            // set the current error check
+            error_check = true;
+            // set the current error message
+            error_msg = "Error: the property JSON " + pr.dump() + " is not complete. Requires: \"name\", \"value\", \"value_readable\".";
+            return false;
+        }
         // set in the property map
         prop_map[prop.key()] = p;
     }
@@ -1305,7 +1321,7 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
         if (code != 0 && property_map.find(code) != property_map.end()) {
             // get the SDK property
             SCRSDK::CrDeviceProperty * sdk_prop = property_map[code];
-            // if the property is still wrtiable
+            // if the property is still writable
             if (sdk_prop->IsSetEnableCurrentValue()) {
                 // define a device property for setting
                 SCRSDK::CrDeviceProperty set_prop;

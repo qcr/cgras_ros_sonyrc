@@ -25,7 +25,9 @@ protected:
         client->sendGoal(goal);
         client->waitForResult();
 
-        return (client->getState() == actionlib::SimpleClientGoalState::SUCCEEDED);
+        actionlib::SimpleClientGoalState state = client->getState();
+
+        return (state == actionlib::SimpleClientGoalState::SUCCEEDED);
     }
 
     actionlib::SimpleActionClient<cgras_messages::CameraSettingAction>* client;
@@ -34,7 +36,9 @@ protected:
 // Test setting the aspect ratio property
 TEST_F(CameraSettingTest, SetAspectRatio) {
     Json::Value root;
+    root["properties"]["aspect_ratio"]["name"] = "Aspect Ratio";
     root["properties"]["aspect_ratio"]["value"] = 2; // Changing aspect ratio to 16:9 (index 2)
+    root["properties"]["aspect_ratio"]["value_readable"] = "2";
 
     Json::StreamWriterBuilder writer;
     std::string json_data = Json::writeString(writer, root);
@@ -47,6 +51,8 @@ TEST_F(CameraSettingTest, SetAspectRatio) {
 // Test setting the exposure program mode property
 TEST_F(CameraSettingTest, SetExposureProgramMode) {
     Json::Value root;
+    root["properties"]["exposure_program_mode"]["name"] = "Exposure Program Mode";
+    root["properties"]["exposure_program_mode"]["value_readable"] = "3";
     root["properties"]["exposure_program_mode"]["value"] = 3; // Changing mode to A_AperturePriority (index 3)
 
     Json::StreamWriterBuilder writer;
@@ -58,6 +64,8 @@ TEST_F(CameraSettingTest, SetExposureProgramMode) {
 // Test setting the focus mode property
 TEST_F(CameraSettingTest, SetFocusMode) {
     Json::Value root;
+    root["properties"]["focus_mode"]["name"] = "Focus Mode";
+    root["properties"]["focus_mode"]["value_readable"] = "1";
     root["properties"]["focus_mode"]["value"] = 1; // Changing focus mode to MF (index 1)
 
     Json::StreamWriterBuilder writer;
@@ -69,6 +77,8 @@ TEST_F(CameraSettingTest, SetFocusMode) {
 // Test setting the image size property
 TEST_F(CameraSettingTest, SetImageSize) {
     Json::Value root;
+    root["properties"]["image_size"]["name"] = "Image Size";
+    root["properties"]["image_size"]["value_readable"] = "2";
     root["properties"]["image_size"]["value"] = 2; // Changing image size to Medium (index 2)
 
     Json::StreamWriterBuilder writer;
@@ -80,6 +90,8 @@ TEST_F(CameraSettingTest, SetImageSize) {
 // Test setting the JPEG quality property
 TEST_F(CameraSettingTest, SetJpegQuality) {
     Json::Value root;
+    root["properties"]["jpeg_quality"]["name"] = "Jpeg Quality";
+    root["properties"]["jpeg_quality"]["value_readable"] = "4";
     root["properties"]["jpeg_quality"]["value"] = 4; // Changing JPEG quality to Extra Fine (index 4)
 
     Json::StreamWriterBuilder writer;
@@ -91,6 +103,8 @@ TEST_F(CameraSettingTest, SetJpegQuality) {
 // Test attempt to set a non-writable property (should not be successful)
 TEST_F(CameraSettingTest, SetNonWritableProperty) {
     Json::Value root;
+    root["properties"]["colortemp"]["name"] = "Colortemp";
+    root["properties"]["colortemp"]["value_readable"] = "5000";
     root["properties"]["colortemp"]["value"] = 5000; // Attempt to change a non-writable property
 
     Json::StreamWriterBuilder writer;

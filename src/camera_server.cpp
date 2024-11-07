@@ -134,6 +134,7 @@ camera_server::~camera_server(void) {
  * @return bool : true if the operation was successful, otherwise false
  */
 bool camera_server::connect_to_camera(void) {
+#ifndef DEBUGGING
     // attempt to initialise the SDK
     if (!cam_man->initialise_sdk()) {
         ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
@@ -159,6 +160,7 @@ bool camera_server::connect_to_camera(void) {
         ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
         return false;
     }
+#endif
     // set the snap-shot file path
     cam_man->set_snap_shot_file_path(ram_path);
     // set the camera callbacks
@@ -205,6 +207,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
     if (goal_command == "capture") {
         // get a reference to the goal
         curr_goal = goal;
+#ifndef DEBUGGING
         //if snap shot fails
         if (!cam_man->take_snap_shot()) {
             // set error message
@@ -216,6 +219,55 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             // wait a a second before for file transfers
             ros::Duration(1.0).sleep();
         }
+#else
+        // load the image
+        cv::Mat cv_image = cv::imread("/home/projects/Pictures/TEST.JPG", cv::IMREAD_COLOR);
+
+        // Check if the image was loaded successfully
+        if (cv_image.empty()) {
+            // set error message
+            camera_snap_result.error = "Error: Could not load image from file path: /home/projects/Pictures/TEST.JPG .";
+            // send the result aborted
+            snap_server->setAborted(camera_snap_result);
+            return;
+        }
+        // define a cv image bridge
+        cv_bridge::CvImage cv_bridge_image;
+        // Set encoding and image data
+        cv_bridge_image.encoding = "bgr8";
+        cv_bridge_image.image = cv_image;
+        // set the return image
+        camera_snap_result.image = *(cv_bridge_image.toImageMsg());
+
+        // get the tile coordinates
+        int32_t tile_x = goal->tile_x;
+        int32_t tile_y = goal->tile_y;
+        // get the grid coordinates
+        int32_t grid_x = goal->grid_x;
+        int32_t grid_y = goal->grid_y;
+        // get the tank id
+        int32_t tank_id = goal->tank_id;
+        // define the return meta data
+        json metadata = {
+            {"success", true},
+            {"tank_id", tank_id},
+            {"tile_x", tile_x},
+            {"tile_y", tile_y},
+            {"grid_x", grid_x},
+            {"grid_y", grid_y}
+        };
+        // set the meta data
+        camera_snap_result.metadata = metadata.dump();
+        // if there was a preempt request
+        if (snap_server->isPreemptRequested()) {
+            // send the preempt result
+            ROS_INFO("snap goal: preemption received");
+            snap_server->setPreempted(camera_snap_result);
+        } else {
+            // send the success result
+            snap_server->setSucceeded(camera_snap_result);
+        }
+#endif
     } else {
         // set error message
         camera_snap_result.error = "Warning: The " + goal_command + " command is either malformed or not implemented.";
@@ -242,7 +294,6 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
     }
     // get the goal command
     std::string goal_command = goal->command;
-    cli::tout << "Got Goal command " << goal_command << " with data " << goal->data << "\n";
     json config_list;
     // try to get config list
     try {
@@ -271,11 +322,24 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
             std::string json_val = config_list["properties"].dump();
             // if getting all properties
             if (json_val == "all") {
+#ifdef DEBUGGING
+                camera_setting_result.config = "properties:{}";
+                // Open the JSON file
+                std::ifstream file("/home/projects/cgras_ws/src/cgras_ros_sonyrc/uml/properties_json.txt");
+                if (file.is_open()) {
+                    json jsonData;
+                    file >> jsonData;
+                    file.close();
+                    camera_setting_result.config = jsonData.dump();
+                }
+#else
                 // return a list of camera setting commands
                 camera_setting_result.config = cam_man->get_camera_properties_json();
+#endif
                 // send success
                 settings_server->setSucceeded(camera_setting_result);
             } else {
+#ifndef DEBUGGING
                 // if the property key exists
                 if (cam_man->does_camera_have_property(json_val)) {
                     // return the particular property values
@@ -288,6 +352,12 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
                     // send the result aborted
                     settings_server->setAborted(camera_setting_result);
                 }
+#else
+                // return the particular property values
+                camera_setting_result.config = "properties:{}";
+                // send success
+                settings_server->setSucceeded(camera_setting_result);
+#endif
             }
         } else {
             // the error message
@@ -300,8 +370,19 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
         if (config_list.begin().key() == "properties") {
             // get the child properties as JSON string
             json json_val = config_list["properties"];
+#ifdef DEBUGGING
+            ROS_INFO("%s", json_val.dump().c_str());
+            cam_man->set_camera_properties_json(json_val);
+            // set success
+            camera_setting_result.config = json_val.dump();
+            // send success
+            settings_server->setSucceeded(camera_setting_result);
+#else
             // attempt to set properties
             if (cam_man->set_camera_properties_json(json_val)) {
+                if (cam_man->was_there_an_error()) {
+                    ROS_INFO("Success but with an error: %s", camera_setting_result.error.c_str());
+                }
                 // set success
                 camera_setting_result.config = cam_man->get_camera_properties_json();
                 // send success
@@ -309,9 +390,11 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
             } else {
                 // the error message
                 camera_setting_result.error = *cam_man->get_error_message();
+                ROS_INFO("%s", camera_setting_result.error.c_str());
                 // send the result aborted
                 settings_server->setAborted(camera_setting_result);
             }
+#endif
         } else {
             // the error message
             camera_setting_result.error = "Error: While setting, the parent JSON key was malformed (hint: it should be \"properties\").";
@@ -381,6 +464,7 @@ bool camera_server::publish_live_view(void) {
  * publishing.
  */
 void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
+#ifndef DEBUGGING
     // return if reconnecting
     if (is_camera_reconnecting) return;
     // do basic test first
@@ -398,6 +482,7 @@ void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
     refresh_live_view_image();
     // publish the liveview
     publish_live_view();
+#endif
 }
 
 /**
@@ -405,6 +490,7 @@ void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
  * the camera if the connectio nis lost.
  */
 void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
+#ifndef DEBUGGING
     // reconnecting
     is_camera_reconnecting = true;
     // do basic test first
@@ -420,8 +506,12 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
         ROS_INFO("LIVE VIEW STARTED!");
         return;
     }
+    ROS_INFO("TRYING TO RECONNECT");
     // release and try again
     release_the_camera();
+    ROS_INFO("CAMERA RELEASED");
+    // give time for the camera to ready
+    ros::Duration(2.0).sleep();
     // try to reconnect
     if (connect_to_camera()) {
         ROS_INFO("Camera is connected");
@@ -437,6 +527,18 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
         is_camera_reconnecting = false;
         ROS_INFO("LIVE VIEW STARTED!");
     }
+#else
+    // stop the reconnect timer
+    reconnect_timer.stop();
+    // wait a few seconds before liveview
+    ros::Duration(2.0).sleep();
+    // start the live-view
+    liveview_timer.start();
+    // start heatbeat
+    heartbeat_timer.start();
+    // no longer reconnecting
+    is_camera_reconnecting = false;
+#endif
 }
 
 /**

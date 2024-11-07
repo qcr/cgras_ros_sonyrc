@@ -1,4 +1,5 @@
 #pragma once
+// #define DEBUGGING = true
 
 #include <ros/ros.h>
 #include <ros/console.h>
@@ -14,6 +15,7 @@
 #include <nlohmann/json.hpp>
 #include "slr_driver.h"
 #include <filesystem>
+
 namespace fs = std::filesystem;
 
 
