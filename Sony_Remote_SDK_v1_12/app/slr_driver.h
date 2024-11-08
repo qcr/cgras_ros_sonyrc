@@ -250,12 +250,6 @@ public:
     bool shutter_up(void);
 
     /**
-     * @brief get_S1_exposure_time - returns the exposure time in ms used in S1 shooting
-     * @return double : exposure time in ms
-     */
-    double get_S1_exposure_time(void) { return exposure_time; }
-
-    /**
      * @brief on_disconnected_callback - set the callback function that executes whenever
      * the camera becomes disconnected.
      * @param cb : the callback function of type CallbackType
@@ -520,15 +514,15 @@ public:
      * @param prop : the property key string
      * @return bool : true if the propery key exists, otherwise false
      */
-    bool does_camera_have_property(std::string & prop);
+    bool does_camera_have_property(const std::string & prop);
 
     /**
      * @brief get_camera_properties_json - given a set of property keys, gets the camera
      * properties as a JSON string dump.
-     * @param prop : a property keys
+     * @param prop : the json object of properties to get
      * @return std::string - the properties JSON string dump
      */
-    std::string get_camera_properties_json(std::string & prop);
+    std::string get_camera_properties_json(const json & props);
 
     /**
      * @brief set_camera_properties_json - given a JSON string of properties, sets the
@@ -550,6 +544,19 @@ public:
      * @param val : the focus state
      */
     void on_focus_warn_callback(unsigned int val);
+
+    /**
+     * @brief on_snapshot_callback - the method called when the camera has finished
+     * dowloading the snapshot image
+     * @param filepath : the filepath to the image
+     */
+    void on_snapshot_callback(std::string filepath);
+
+    /**
+     * @brief get_snapshot_filepath - gets a copy of the snapshot file path
+     * @return std::string : the file path or empty string
+     */
+    std::string get_snapshot_filepath(void) { return snapshot_filepath; }
 
 
 private:
@@ -577,8 +584,6 @@ private:
     unsigned int num_acquisition_iterations;
     // the sample delay in seconds
     double focus_acquisition_sample_time;
-    // the exposure time in milliseconds
-    double exposure_time_ms;
     // the conditional varaible for when the camera is in focus
     std::condition_variable focus_cv;
     // the focus mutex
@@ -587,6 +592,14 @@ private:
     bool is_focus_warn = false;
     // the in focus warning value
     unsigned int in_focus_warn_val = 0;
+    // the conditional varaible for when the camera is in focus
+    std::condition_variable snap_cv;
+    // the focus mutex
+    std::mutex snap_mutex;
+    // the snapshot state
+    bool is_snap_done = false;
+    // the snaoshot filename
+    std::string snapshot_filepath = "";
     // applies Variance of the Laplacian method to compute focus performance
     double measure_focus_performance(void);
     // Function to estimate focus acquisition time using ROS

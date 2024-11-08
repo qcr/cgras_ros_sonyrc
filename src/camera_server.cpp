@@ -166,9 +166,6 @@ bool camera_server::connect_to_camera(void) {
     // set the camera callbacks
     cam_man->set_connection_state_callbacks(std::bind(&camera_server::camera_disconnected_callback, this),
                                             std::bind(&camera_server::camera_reconnected_callback, this));
-    // set the file download callback
-    cam_man->set_snap_shot_file_download_callback(std::bind(&camera_server::camera_snap_shot_file_callback,
-                                                            this, std::placeholders::_1));
     // return the success state
     return true;
 }
@@ -191,8 +188,6 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
     // initialise the settings result
     camera_snap_result.error = "";
     camera_snap_result.metadata = "";
-    // make sure the live-view via timer callback is stopped
-    liveview_timer.stop();
     // if the camera is reconnecting
     if (is_camera_reconnecting) {
         // the error message
@@ -208,6 +203,8 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
         // get a reference to the goal
         curr_goal = goal;
 #ifndef DEBUGGING
+        // make sure the live-view via timer callback is stopped
+        liveview_timer.stop();
         //if snap shot fails
         if (!cam_man->take_snap_shot()) {
             // set error message
@@ -216,8 +213,57 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             // send the result aborted
             snap_server->setAborted(camera_snap_result);
         } else {
-            // wait a a second before for file transfers
-            ros::Duration(1.0).sleep();
+            // make sure the live-view is restarted
+            liveview_timer.start();
+            // get the filepath
+            std::string snap_filepath = cam_man->get_snapshot_filepath();
+            // load the image
+            cv::Mat cv_image = cv::imread(snap_filepath, cv::IMREAD_COLOR);
+
+            // Check if the image was loaded successfully
+            if (cv_image.empty()) {
+                // set error message
+                camera_snap_result.error = "Error: Could not load image from file path: " + snap_filepath + " .";
+                // send the result aborted
+                snap_server->setAborted(camera_snap_result);
+                return;
+            }
+            // define a cv image bridge
+            cv_bridge::CvImage cv_bridge_image;
+            // Set encoding and image data
+            cv_bridge_image.encoding = "bgr8";
+            cv_bridge_image.image = cv_image;
+            // set the return image
+            camera_snap_result.image = *(cv_bridge_image.toImageMsg());
+
+            // get the tile coordinates
+            int32_t tile_x = goal->tile_x;
+            int32_t tile_y = goal->tile_y;
+            // get the grid coordinates
+            int32_t grid_x = goal->grid_x;
+            int32_t grid_y = goal->grid_y;
+            // get the tank id
+            int32_t tank_id = goal->tank_id;
+            // define the return meta data
+            json metadata = {
+                {"success", true},
+                {"tank_id", tank_id},
+                {"tile_x", tile_x},
+                {"tile_y", tile_y},
+                {"grid_x", grid_x},
+                {"grid_y", grid_y}
+            };
+            // set the meta data
+            camera_snap_result.metadata = metadata.dump();
+            // if there was a preempt request
+            if (snap_server->isPreemptRequested()) {
+                // send the preempt result
+                ROS_INFO("snap goal: preemption received");
+                snap_server->setPreempted(camera_snap_result);
+            } else {
+                // send the success result
+                snap_server->setSucceeded(camera_snap_result);
+            }
         }
 #else
         // load the image
@@ -340,24 +386,46 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
                 settings_server->setSucceeded(camera_setting_result);
             } else {
 #ifndef DEBUGGING
-                // if the property key exists
-                if (cam_man->does_camera_have_property(json_val)) {
+                // if properties
+                if (config_list.begin().key() == "properties") {
+                    // get the properties as JSON
+                    json props = config_list["properties"];
+                    // signal if there was an error
+                    bool was_error = false;
+                    // get the latest properties state
+                    cam_man->get_camera_properties_json();
+                    // get the key value pairs
+                    for (auto & [key, value] : props.items()) {
+                        // if the property key exists
+                        if (!cam_man->does_camera_have_property(key)) {
+                            // there was an error
+                            was_error = true;
+                            // the error message
+                            camera_setting_result.error += "Error: Getting the property " + key + " key does not exist. ";
+                        }
+                    }
+                    // if no errors
+                    if (was_error) {
+                        // send the result aborted
+                        settings_server->setAborted(camera_setting_result);
+                    } else {
+                        // return the particular property values
+                        camera_setting_result.config = cam_man->get_camera_properties_json(props);
+                        // send success
+                        settings_server->setSucceeded(camera_setting_result);
+                    }
+#else
                     // return the particular property values
-                    camera_setting_result.config = cam_man->get_camera_properties_json(json_val);
+                    camera_setting_result.config = "properties:{}";
                     // send success
                     settings_server->setSucceeded(camera_setting_result);
+#endif
                 } else {
                     // the error message
-                    camera_setting_result.error = "Error: Getting the property " + json_val + " key does not exist.";
+                    camera_setting_result.error = "Error: JSON does not specify \"properties\".";
                     // send the result aborted
                     settings_server->setAborted(camera_setting_result);
                 }
-#else
-                // return the particular property values
-                camera_setting_result.config = "properties:{}";
-                // send success
-                settings_server->setSucceeded(camera_setting_result);
-#endif
             }
         } else {
             // the error message
@@ -573,63 +641,6 @@ void camera_server::camera_reconnected_callback(void) {
  * @param filepath
  */
 void camera_server::camera_snap_shot_file_callback(std::string filepath) {
-    // make sure the live-view is restarted
-    liveview_timer.start();
-    // the current goal should never be null
-    if (curr_goal == nullptr) {
-        // set error message
-        camera_snap_result.error = "Error: The goal was a nullptr in camera_snap_shot_file_callback.";
-        // send the result aborted
-        snap_server->setAborted(camera_snap_result);
-        return;
-    }
-    // load the image
-    cv::Mat cv_image = cv::imread(filepath, cv::IMREAD_COLOR);
-
-    // Check if the image was loaded successfully
-    if (cv_image.empty()) {
-        // set error message
-        camera_snap_result.error = "Error: Could not load image from file path: " + filepath + " .";
-        // send the result aborted
-        snap_server->setAborted(camera_snap_result);
-        return;
-    }
-    // define a cv image bridge
-    cv_bridge::CvImage cv_bridge_image;
-    // Set encoding and image data
-    cv_bridge_image.encoding = "bgr8";
-    cv_bridge_image.image = cv_image;
-    // set the return image
-    camera_snap_result.image = *(cv_bridge_image.toImageMsg());
-
-    // get the tile coordinates
-    int32_t tile_x = curr_goal->tile_x;
-    int32_t tile_y = curr_goal->tile_y;
-    // get the grid coordinates
-    int32_t grid_x = curr_goal->grid_x;
-    int32_t grid_y = curr_goal->grid_y;
-    // get the tank id
-    int32_t tank_id = curr_goal->tank_id;
-    // define the return meta data
-    json metadata = {
-        {"success", true},
-        {"tank_id", tank_id},
-        {"tile_x", tile_x},
-        {"tile_y", tile_y},
-        {"grid_x", grid_x},
-        {"grid_y", grid_y}
-    };
-    // set the meta data
-    camera_snap_result.metadata = metadata.dump();
-    // if there was a preempt request
-    if (snap_server->isPreemptRequested()) {
-        // send the preempt result
-        ROS_INFO("snap goal: preemption received");
-        snap_server->setPreempted(camera_snap_result);
-    } else {
-        // send the success result
-        snap_server->setSucceeded(camera_snap_result);
-    }
 }
 
 /**

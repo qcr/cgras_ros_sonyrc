@@ -158,8 +158,6 @@ camera_connection_manager::camera_connection_manager(void) {
     num_acquisition_iterations = 5;
     // initialise the sample delay in seconds
     focus_acquisition_sample_time = 0.1;
-    // initialise the exposure time in milliseconds
-    exposure_time_ms = 35.0;
     // the initial live-view image
     live_view_image = new cv::Mat(cv::Mat::zeros(480, 640, CV_8UC3));
     // the initial live view in grayscale
@@ -313,6 +311,8 @@ bool camera_connection_manager::get_first_camera(void) {
             // set the focus callback
             the_camera->on_focus_warn_callback(std::bind(&camera_connection_manager::on_focus_warn_callback,
                                                          this, std::placeholders::_1));
+            the_camera->on_file_download_callback(std::bind(&camera_connection_manager::on_snapshot_callback,
+                                                            this, std::placeholders::_1));
             // return the camera creation state
             return true;
         }
@@ -375,14 +375,14 @@ bool camera_connection_manager::take_snap_shot(void) {
         error_msg = "Error: Camera is not in an AF mode but in (" + (*props)["focus_mode"].value_readable + ") mode.";
         return false;
     }
-    // get the exposure time
-    exposure_time_ms = the_camera->get_S1_exposure_time();
     // set shutter to half button down
     if (!the_camera->shutter_half_press_down() ) {
         // set the current error check
         error_check = true;
         // set the current error message
         error_msg = *the_camera->get_error_message();
+        // set the shutter up
+        the_camera->shutter_half_press_up();
         return false;
     }
 
@@ -404,30 +404,38 @@ bool camera_connection_manager::take_snap_shot(void) {
         error_check = true;
         // set the current error message
         error_msg = *the_camera->get_error_message();
-        return false;
     }
-    // Wait the exposure time
-    std::this_thread::sleep_for(35ms);
+    // Wait for snapshot on download callback
+    {
+        std::unique_lock<std::mutex> lock(snap_mutex);
+        is_snap_done = false;  // Reset snap status
+        snapshot_filepath = "";
+        snap_cv.wait(lock, [this] { return is_snap_done; });
+        if (snapshot_filepath == "") {
+            // set the current error check
+            error_check = true;
+            // set the current error message
+            error_msg = "Error: Failed to capture snapshot path";
+        }
+    }
     // shutter up
     if (!the_camera->shutter_up() ) {
         // set the current error check
         error_check = true;
         // set the current error message
         error_msg = *the_camera->get_error_message();
-        return false;
     }
     // wait a moment before releasing the half-press lock
-    std::this_thread::sleep_for(1s);
+    std::this_thread::sleep_for(30ms);
     // release the half-press lock
     if (!the_camera->shutter_half_press_up() ) {
         // set the current error check
         error_check = true;
         // set the current error message
         error_msg = *the_camera->get_error_message();
-        return false;
     }
-    // success
-    return true;
+    // return state
+    return !error_check;
 }
 
 /**
@@ -564,7 +572,7 @@ void camera_connection_manager::set_connection_state_callbacks(CallbackType on_d
 void camera_connection_manager::set_snap_shot_file_download_callback(CallbackStringType on_downld) {
     // if the camera has been created
     if (the_camera != nullptr) {
-        // set hte callback function
+        // set the callback function
         the_camera->on_file_download_callback(on_downld);
     }
 }
@@ -592,7 +600,7 @@ std::string camera_connection_manager::get_camera_properties_json(void) {
  * @param prop : the property key string
  * @return bool : true if the propery key exists, otherwise false
  */
-bool camera_connection_manager::does_camera_have_property(std::string & prop) {
+bool camera_connection_manager::does_camera_have_property(const std::string & prop) {
     // get the property map
     JSONPropertyMap * all_props = the_camera->get_properties_json_object();
     // if the key exists
@@ -602,18 +610,21 @@ bool camera_connection_manager::does_camera_have_property(std::string & prop) {
 /**
  * @brief get_camera_properties_json - given a set of property keys, gets the camera
  * properties as a JSON string dump.
- * @param prop : a property keys
+ * @param props : the json object of properties to get
  * @return std::string - the properties JSON string dump
  */
-std::string camera_connection_manager::get_camera_properties_json(std::string & prop) {
+std::string camera_connection_manager::get_camera_properties_json(const json & props) {
     // define a json object
     json j_ob;
     // get the property map
     JSONPropertyMap * all_props = the_camera->get_selected_properties_as_json();
     // the return properties
     JSONPropertyMap props_ret;
-    // copy over the required property
-    if (all_props->count(prop)) props_ret[prop] = (*all_props)[prop];
+    // get the key value pairs
+    for (auto & [key, value] : props.items()) {
+        // copy over the required property
+        if (all_props->count(key)) props_ret[key] = (*all_props)[key];
+    }
     // Populate the JSON object with the properties
     for (const auto& [title, property] : props_ret) {
         j_ob["properties"][title] = propertyToJson(property);
@@ -700,6 +711,22 @@ void camera_connection_manager::on_focus_warn_callback(unsigned int val) {
 }
 
 /**
+ * @brief on_snapshot_callback - the method called when the camera has finished
+ * dowloading the snapshot image
+ * @param filepath : the filepath to the image
+ */
+void camera_connection_manager::on_snapshot_callback(std::string filepath) {
+    // lock the snap mutex
+    std::lock_guard<std::mutex> lock(snap_mutex);
+    // set the snap state
+    is_snap_done = true;
+    // set the value
+    snapshot_filepath = filepath;
+    // notify the snap
+    snap_cv.notify_one();
+}
+
+/**
  * @brief slr_driver - constructs the driver class
  */
 slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camera_info):
@@ -735,8 +762,6 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     prev_available_settings = new JSONPropertyMap();
     // can't undo any properties yet
     can_undo_properties = false;
-    // set the AF shutter mode S1 exposure time
-    exposure_time = 35.0;
     // get the property code to name mapping
     make_property_code_mapping();
 }
@@ -1106,15 +1131,6 @@ bool slr_driver::load_properties_min(void) {
                 break;
         }
     }
-    // create JSON-ify property
-    (*available_settings)["s1_exposure_time"].name = "S1 Exposure Time";
-    Property & tmp_prop = (*available_settings)["s1_exposure_time"];
-    tmp_prop.writable = true;
-    tmp_prop.value = exposure_time;
-    tmp_prop.value_readable = std::to_string(static_cast<int>(exposure_time));
-    tmp_prop.possible_values = {1, 30000, 1};
-    tmp_prop.step = 1;
-    tmp_prop.possible_values_readable = {"1ms", "30000ms", "1ms"};
     // was successful
     return true;
 }
@@ -1345,15 +1361,9 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
                 error_msg += "Property called " + pair.first + " was not writable; ";
             }
         } else {
-            // if the the key is for S1 exposure time
-            if (pair.first == "s1_exposure_time") {
-                // set the exposure time
-                exposure_time = (double)pair.second.value;
-            } else {
-                // set the error state
-                error_check = true;
-                error_msg += "Could not find property code for " + pair.first + "; ";
-            }
+            // set the error state
+            error_check = true;
+            error_msg += "Could not find property code for " + pair.first + "; ";
         }
     }
     // return the error state

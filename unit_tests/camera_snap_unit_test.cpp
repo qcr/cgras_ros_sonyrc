@@ -9,7 +9,7 @@ typedef actionlib::SimpleActionClient<cgras_messages::SnapAction> SnapActionClie
 class SnapActionTest : public ::testing::Test {
 protected:
     // Initialize action client in the constructor
-    SnapActionTest() : snap_action_client_("snap_action", true) {
+    SnapActionTest() : snap_action_client_("/cgras/camera/snap", true) {
         // Wait for the action server to start
         ROS_INFO("Waiting for the snap action server to start...");
         snap_action_client_.waitForServer();
@@ -24,6 +24,7 @@ TEST_F(SnapActionTest, CaptureCommandTest) {
     // Set up the goal with the "capture" command
     cgras_messages::SnapGoal goal;
     goal.command = "capture";
+    goal.tank_id = 0;
     goal.tile_x = 0;
     goal.tile_y = 0;
     goal.grid_x = 0;
@@ -46,7 +47,7 @@ TEST_F(SnapActionTest, CaptureCommandTest) {
     // Verify that the action succeeded and the result is valid
     EXPECT_EQ(state, actionlib::SimpleClientGoalState::SUCCEEDED) << "Snap action did not succeed.";
     EXPECT_FALSE(result->image.data.empty()) << "Result image is empty.";
-    EXPECT_EQ(result->metadata, "Expected metadata") << "Unexpected metadata in the result.";
+    EXPECT_EQ(result->metadata, "{\"grid_x\":0,\"grid_y\":0,\"success\":true,\"tank_id\":0,\"tile_x\":0,\"tile_y\":0}") << "Unexpected metadata in the result.";
     EXPECT_TRUE(result->error.empty()) << "Unexpected error message in the result.";
 }
 

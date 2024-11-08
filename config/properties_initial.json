@@ -1,0 +1,112 @@
+{
+"properties":{
+    "aspect_ratio":{
+        "name":"Aspect Ratio",
+        "possible_values":[1,3,2,4],
+        "possible_values_readable":["3:2","4:3","16:9","1:1"],
+        "step":0,
+        "value":1,
+        "value_readable":"3:2",
+        "writable":true
+    },
+    "colortemp":{
+        "name":"Colortemp",
+        "possible_values":[2500,9900,100],
+        "possible_values_readable":["2500","9900","100"],
+        "step":100,
+        "value":0,
+        "value_readable":"0",
+        "writable":false
+    },
+    "exposure_bias_compensation":{
+        "name":"Exposure Bias Compensation",
+        "possible_values":[],
+        "possible_values_readable":[],
+        "step":0,
+        "value":0,
+        "value_readable":"0",
+        "writable":false
+    },
+    "exposure_program_mode":{
+        "name":"Exposure Program Mode",
+        "possible_values":[32768,2,3,4,1,7,32772,32776,32775,32773,32774],
+        "possible_values_readable":["Auto","P_Auto","A_AperturePriority","S_ShutterSpeedPriority","M_Manual","Portrait","Sports_Action","Macro","Landscape","Sunset","Night"],
+        "step":0,
+        "value":32768,
+        "value_readable":"Auto",
+        "writable":true
+    },
+    "f_number":{
+        "name":"F Number",
+        "possible_values":[],
+        "possible_values_readable":[],
+        "step":0,
+        "value":400,
+        "value_readable":"F4",
+        "writable":false
+    },
+    "focus_area":{
+        "name":"Focus Area",
+        "possible_values":[],
+        "possible_values_readable":[],
+        "step":0,
+        "value":1,
+        "value_readable":"Wide",
+        "writable":false
+    },
+    "focus_mode":{
+        "name":"Focus Mode",
+        "possible_values":[2,4,3,6,1],
+        "possible_values_readable":["AF_S","AF_A","AF_C","DMF","MF"],
+        "step":0,
+        "value":4,
+        "value_readable":"AF_A",
+        "writable":true
+    },
+    "image_size":{
+        "name":"Image Size",
+        "possible_values":[1,2,3],
+        "possible_values_readable":["Large","Medium","Small"],
+        "step":0,
+        "value":1,
+        "value_readable":"Large",
+        "writable":true
+    },
+    "iso_sensitivity":{
+        "name":"ISO Sensitivity",
+        "possible_values":[],
+        "possible_values_readable":[],
+        "step":0,
+        "value":16777215,
+        "value_readable":"ISO AUTO",
+        "writable":false
+    },
+    "jpeg_quality":{
+        "name":"Jpeg Quality",
+        "possible_values":[4,3,2,1],
+        "possible_values_readable":["Extra Fine","Fine","Standard","Light"],
+        "step":0,
+        "value":3,
+        "value_readable":"Fine",
+        "writable":true
+    },
+    "shutter_speed":{
+        "name":"Shutter Speed",
+        "possible_values":[],
+        "possible_values_readable":[],
+        "step":0,
+        "value":65696,
+        "value_readable":"1/160",
+        "writable":false
+    },
+    "white_balance":{
+        "name":"White Balance",
+        "possible_values":[],
+        "possible_values_readable":[],
+        "step":0,
+        "value":0,
+        "value_readable":"AWB",
+        "writable":false
+    }
+}
+}
