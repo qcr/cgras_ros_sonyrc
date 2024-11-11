@@ -68,6 +68,34 @@ cli::text format_exposure_bias_compensation(int16_t val) {
     return ts.str();
 }
 
+/**
+ * @brief extract_writable_properties - extracts the properties in prop_map that are found to
+ * be writable in cam_props, and moves them to writable_props.
+ * @param prop_map : the unverified properties
+ * @param cam_props : the set of propertied with valid writable states
+ * @param writable_props : the map that receives the writable properties from prop_map
+ */
+void extract_writable_properties(JSONPropertyMap& prop_map, JSONPropertyMap* cam_props, JSONPropertyMap& writable_props) {
+    // Iterate over prop_map
+    for (auto it = prop_map.begin(); it != prop_map.end(); ) {
+        const std::string& key = it->first;
+        Property& prop = it->second;
+
+        // Check if the key exists in cam_props and if it is writable
+        if (cam_props->count(key) && (*cam_props)[key].writable) {
+            // Move the property to writable_props
+            writable_props[key] = std::move(prop);
+            // set the data type
+            writable_props[key].data_type = cam_props->at(key).data_type;
+
+            // Erase the entry from prop_map and update the iterator
+            it = prop_map.erase(it); // erase returns the next iterator
+        } else {
+            ++it; // Move to the next element if not erased
+        }
+    }
+}
+
 json propertyToJson(const Property & property) {
     return {
         {"name", property.name},
@@ -675,6 +703,78 @@ bool camera_connection_manager::set_camera_properties_json(json & props) {
 }
 
 /**
+ * @brief set_camera_properties_recursive_json - given a JSON object of properties, sets
+ * the writable camera properties, and properties that become writable
+ * @param props : JSON of properties
+ * @return bool : true on success, otherwise false
+ */
+bool camera_connection_manager::set_camera_properties_recursive_json(json & props) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // define a property map
+    JSONPropertyMap prop_map;
+    // for each property
+    for (auto& prop : props.items()) {
+        // define a property object
+        Property p;
+        // get the property as JSON
+        json pr = prop.value();
+        // get the property value
+        if (!PropertyFromJson(p, pr) ) {
+            // set the current error check
+            error_check = true;
+            // set the current error message
+            error_msg = "Error: the property JSON " + pr.dump() + " is not complete. Requires: \"name\", \"value\", \"value_readable\".";
+            return false;
+        }
+        // set in the property map
+        prop_map[prop.key()] = p;
+    }
+    // get the current camera properties
+    JSONPropertyMap * cam_props = the_camera->get_selected_properties_as_json();
+    // define a map for writable properties
+    JSONPropertyMap writable_props;
+    // extract the writable properties
+    extract_writable_properties(prop_map, cam_props, writable_props);
+    // while the writable properties is not empty
+    while (!writable_props.empty()) {
+        // set these writable properties
+        if (!the_camera->set_properties_simple(writable_props) ) {
+            // set the current error check
+            error_check = true;
+            // set the current error message
+            error_msg = *the_camera->get_error_message();
+            return false;
+        }
+        // sleep for a moment
+        std::this_thread::sleep_for(500ms);
+        // get the properties after this change
+        cam_props = the_camera->get_selected_properties_as_json();
+        // clear writable
+        writable_props.clear();
+        // extract the writable properties
+        extract_writable_properties(prop_map, cam_props, writable_props);
+    }
+    // if the original property map is not empty
+    if (!prop_map.empty()) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = "The following properties were not writable: ";
+        // Populate the JSON object with the properties
+        for (const auto& [title, property] : prop_map) {
+            error_msg += property.name + " key(" + title + "), ";
+        }
+        return false;
+    }
+    //
+    return true;
+}
+
+
+/**
  * @brief undo_properties - attempts to undo the most recent property change.
  * @return bool : true if successful, false otherwise
  */
@@ -954,6 +1054,8 @@ bool slr_driver::load_properties_min(void) {
         std::string prop_name = enumMap[code];
         // get the key version
         std::string prop_key = string_to_key(prop_name);
+        // set the property type
+        (*available_settings)[prop_key].data_type = prop.GetValueType();
         // select based on property code
         switch (code) {
             case SCRSDK::CrDeviceProperty_FNumber: {
@@ -1350,7 +1452,7 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
                 // set the property in the camera
                 SCRSDK::CrError err = SCRSDK::SetDeviceProperty(m_device_handle, &set_prop);
                 // ifthe property set failed
-                if (CR_FAILED(status)) {
+                if (CR_FAILED(err)) {
                     // set the error state
                     error_check = true;
                     error_msg += "Failed to set property called " + pair.first + "; ";
@@ -1364,6 +1466,42 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
             // set the error state
             error_check = true;
             error_msg += "Could not find property code for " + pair.first + "; ";
+        }
+    }
+    // return the error state
+    return !error_check;
+}
+
+/**
+ * @brief set_properties - given a property map, sets the property in the camera without
+ * checking if the property is writable
+ * @param props : the map of properties
+ * @return bool : true id successful, otherwise false
+ * @pre properties are writable
+ */
+bool slr_driver::set_properties_simple(JSONPropertyMap & props) {
+    // initialise the error check
+    error_check = false;
+    error_msg = "";
+    // for each property to be set
+    for (const auto& pair : props) {
+        // get the property code
+        uint32_t code = reverse_code_lookup(enumMap, pair.first, string_to_key);
+        // define a device property for setting
+        SCRSDK::CrDeviceProperty set_prop;
+        // set the code
+        set_prop.SetCode(code);
+        // the value
+        set_prop.SetCurrentValue((CrInt64u)pair.second.value);
+        // set the value type
+        set_prop.SetValueType(pair.second.data_type);
+        // set the property in the camera
+        SCRSDK::CrError err = SCRSDK::SetDeviceProperty(m_device_handle, &set_prop);
+        // ifthe property set failed
+        if (CR_FAILED(err)) {
+            // set the error state
+            error_check = true;
+            error_msg += "Failed to set property called " + pair.first + "; ";
         }
     }
     // return the error state

@@ -1,11 +1,11 @@
 use_camera: True
-cgras_home: "/home/qcr/cgras_data"
+camera_properties_json: "/home/projects/cgras_ws/src/cgras_ros_sonyrc/config/properties_initial.json"
 ram_path: "/home/projects/Pictures"
 snap_topic: "/cgras/camera/snap"
 setting_topic: "/cgras/camera/setting"
 liveview_topic: "/cgras/camera/liveview"
 heartbeat_topic: "/cgras/camera/heartbeat"
-liveview_frame_rate: 15.0
+liveview_frame_rate: 15.0 # The Hz frame rate
 camera_reconnect_rate: 0.5 # The Hz rate for attempting camera reconnect ina catastrophic disconnect
 heartbeat_rate: 2.0 # every two seconds
 

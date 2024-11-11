@@ -16,12 +16,16 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     std::string liveview_top;
     // the heartbeat topic
     std::string heartbeat_top;
-    // the live-view rate
+    // the live-view rate in Hz
     double liveview_rate = 15.0;
-    // the camera reconnect rate
+    // the camera reconnect rate in Hz
     double camera_reconnect_rate = 0.5;
-    // the heartbeat rate
+    // the heartbeat duration in secs
     double heartbeat_rate = 2.0;
+    // initialise the properties path
+    std::string properties_initial_path = "";
+    // the empty properties list
+    properties_initial = "{\"properties\":{}}";
 
     if (!ros::param::get("snap_topic", snap_top) ) {
         snap_top = "cslics/cgras/camera/snap";
@@ -64,7 +68,34 @@ camera_server::camera_server(ros::NodeHandle * nh) {
         ram_path = fs::current_path().native();
         ROS_INFO("Error: The (ram_path) path %s does not exist, using %s instead.", dirPath.string().c_str(), ram_path.c_str());
     }
-    // create the snap service
+    if (!ros::param::get("camera_properties_json", properties_initial_path)) {
+        ROS_INFO("Failed to load camera_properties_json from the parameter server, using %s instead.",
+                 properties_initial_path.c_str());
+    } else {
+        // if the file does not exist
+        if (!fs::exists(properties_initial_path)) {
+            ROS_INFO("Error: The (camera_properties_json) path %s does not exist.", properties_initial_path.c_str());
+            properties_initial_path = "";
+        } else {
+            // Open the properties JSON file
+            std::ifstream file(properties_initial_path);
+            // if the file can be opened
+            if (file.is_open()) {
+                // define a JSON object
+                json jsonData;
+                // parse the file contents into a JSON object
+                file >> jsonData;
+                // close the file after reading
+                file.close();
+                // convert the JSON object to a string
+                properties_initial = jsonData.dump();
+            } else {
+                // report the error
+                ROS_INFO("Error: Unable to open file %s", properties_initial_path.c_str());
+            }
+        }
+    }
+    // create the snap service camera_properties_json
     snap_server = new camera_snap_action(*this_nh, snap_top,
                                          boost::bind(&camera_server::camera_snap_cb, this, _1), false);
     // start the service
@@ -563,6 +594,7 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
     is_camera_reconnecting = true;
     // do basic test first
     if (cam_man->is_camera_connected() && cam_man->is_camera_usb_listed()) {
+        ROS_INFO("Camera is connected");
         // stop the reconnect timer
         reconnect_timer.stop();
         // start the live-view again
@@ -574,10 +606,9 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
         ROS_INFO("LIVE VIEW STARTED!");
         return;
     }
-    ROS_INFO("TRYING TO RECONNECT");
+    ROS_INFO("TRYING TO CONNECT");
     // release and try again
     release_the_camera();
-    ROS_INFO("CAMERA RELEASED");
     // give time for the camera to ready
     ros::Duration(2.0).sleep();
     // try to reconnect
@@ -636,14 +667,6 @@ void camera_server::camera_reconnected_callback(void) {
 }
 
 /**
- * @brief camera_snap_shot_file_callback - the callback executed by the camera SDK when the camera
- * downloads a snap-shot image file.
- * @param filepath
- */
-void camera_server::camera_snap_shot_file_callback(std::string filepath) {
-}
-
-/**
  * @brief heartbeat_callback - the callbacak that publishes a heatbeat signal whenever the camera
  * is runing without errors.
  */
@@ -654,4 +677,30 @@ void camera_server::heartbeat_callback(const ros::TimerEvent&) {
     msg.data = "OK";
     // publish ok
     heartbeat_pub.publish(msg);
+}
+
+/**
+ * @brief set_initial_properties - If a set of propertied has been loaded, this method sets
+ * those properties in the camera.
+ * @return bool : true is completely successful, false if there was at least one error.
+ * @note See the error message to decide if the method actually failed.
+ */
+bool camera_server::set_initial_properties(void) {
+    // declare a json
+    json jsonData;
+    // try and convert the loaded properties to JSON
+    try {
+        json jsonData = json::parse(properties_initial);
+    } catch (json::parse_error& e) {
+        ROS_INFO("JSON parsing error: %s.", e.what());
+        return false;
+    }
+    // set the poperties recursively
+    if (!cam_man->set_camera_properties_recursive_json(jsonData)) {
+        ROS_INFO("Some errors while setting properties %s.", cam_man->get_error_message()->c_str());
+        ROS_INFO("%s", cam_man->get_camera_properties_json().c_str());
+        return false;
+    }
+    ROS_INFO("%s", cam_man->get_camera_properties_json().c_str());
+    return true;
 }

@@ -34,6 +34,7 @@ struct Property {
     std::string value_readable;
     std::vector<uint32_t> possible_values;
     std::vector<std::string> possible_values_readable;
+    SCRSDK::CrDataType data_type;
 
     Property(void) {
         name = "";
@@ -41,6 +42,7 @@ struct Property {
         value = 0;
         value_readable = "";
         step = 0;
+        data_type = SCRSDK::CrDataType_Undefined;
     }
 };
 
@@ -186,6 +188,15 @@ public:
      * @return bool : true id successful, otherwise false
      */
     bool set_properties(JSONPropertyMap & props);
+
+    /**
+     * @brief set_properties - given a property map, sets the property in the camera without
+     * checking if the property is writable
+     * @param props : the map of properties
+     * @return bool : true id successful, otherwise false
+     * @pre properties are writable
+     */
+    bool set_properties_simple(JSONPropertyMap & props);
 
     /**
      * @brief get_selected_properties_as_json - returns a property list of selected properties
@@ -525,12 +536,21 @@ public:
     std::string get_camera_properties_json(const json & props);
 
     /**
-     * @brief set_camera_properties_json - given a JSON string of properties, sets the
-     * camera properties
+     * @brief set_camera_properties_json - given a JSON string of properties, sets only the
+     * writable camera properties
      * @param props : JSON of properties
      * @return bool : true on success, otherwise false
      */
     bool set_camera_properties_json(json & props);
+
+    /**
+     * @brief set_camera_properties_recursive_json - given a JSON object of properties, sets
+     * the writable camera properties, and properties that become writable
+     * @param props : JSON of properties
+     * @return bool : true on success, otherwise false
+     */
+    bool set_camera_properties_recursive_json(json & props);
+
 
     /**
      * @brief undo_properties - attempts to undo the most recent property change.

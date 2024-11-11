@@ -53,29 +53,29 @@ public:
      * @brief camera_snap_cb - the camera snap action callback method
      * @param goal : a pointer to the snap-action goal
      * @startuml
-        participant Client      as Foo
-        participant "Snap Action Server" as Foo1
-        participant "Camera Driver" as Foo2
-        entity    "Sony Camera"     as Foo3
-        Foo ->> Foo1 : Send goal("capture")
-        Foo1 ->> Foo2 : take_snap_shot()
-        Foo2 <<->> Foo3 : test_auto_focus()
-        alt test_auto_focus() = false
-          Foo1 <<- Foo2 : Fail return Error
-          Foo <<- Foo1 : Send abort(Error)
-        else test_auto_focus() = true
-            Foo2 ->> Foo3 : shutter_half_press_down()
-            loop "estimate_focus_acquisition_time()"\nConditions:\n diff(measure_focus_performance()) < threshold \n or N times
-              Foo2 <<->> Foo3: update_live_view_image()
-            end
-            Foo2 ->> Foo3 : shutter_full_press_down()
-            Foo2 ->> Foo2 : sleep(exposure_time)
-            Foo2 ->> Foo3 : shutter_full_press_up()
-            Foo2 <<- Foo3 : OnCompleteDownload() : callback
-            Foo1 <<- Foo2 : camera_snap_shot_file_callback()
-            Foo <<- Foo1 : Send result(Image, Metadata)
-        end
-       @enduml
+     * participant Client      as Foo
+     * participant "Snap Action Server" as Foo1
+     * participant "Camera Driver" as Foo2
+     * entity    "Sony Camera"     as Foo3
+     * Foo ->> Foo1 : Send goal("capture")
+     * Foo1 ->> Foo2 : take_snap_shot()
+     * Foo2 <<->> Foo3 : test_auto_focus()
+     * alt test_auto_focus() = false
+     *  Foo1 <<- Foo2 : Fail return Error
+     *  Foo <<- Foo1 : Send abort(Error)
+     * else test_auto_focus() = true
+     *  Foo2 ->> Foo3 : shutter_half_press_down()
+     *   loop "estimate_focus_acquisition_time()"\nConditions:\n diff(measure_focus_performance()) < threshold \n or N times
+     *    Foo2 <<->> Foo3: update_live_view_image()
+     *   end
+     *    Foo2 ->> Foo3 : shutter_full_press_down()
+     *    Foo2 ->> Foo2 : sleep(exposure_time)
+     *    Foo2 ->> Foo3 : shutter_full_press_up()
+     *    Foo2 <<- Foo3 : OnCompleteDownload() : callback
+     *    Foo1 <<- Foo2 : camera_snap_shot_file_callback()
+     *    Foo <<- Foo1 : Send result(Image, Metadata)
+     *   end
+     * @enduml
      */
     void camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal);
 
@@ -83,15 +83,15 @@ public:
      * @brief camera_setting_cb - The camers setting cation callback method
      * @param goal : a pointer to the setting-action goal
      * @startuml
-        participant Client      as Foo
-        participant "Setting Action Server" as Foo1
-        participant "Camera Driver" as Foo2
-        entity    "Sony Camera"     as Foo3
-        Foo ->> Foo1 : Send goal("{"List": "Settings"}")
-        Foo1 ->> Foo2 : get_available_settings()
-        Foo2 <<->> Foo3 : load_properties()
-        Foo1 <<- Foo2 : Return std::map<std::string, std::string>
-        Foo <<- Foo1 : Send result("{"Settings": {...}}")
+     * participant Client      as Foo
+     * participant "Setting Action Server" as Foo1
+     * participant "Camera Driver" as Foo2
+     * entity    "Sony Camera"     as Foo3
+     * Foo ->> Foo1 : Send goal("{"properties": "all"}")
+     * Foo1 ->> Foo2 : get_available_settings()
+     * Foo2 <<->> Foo3 : load_properties()
+     * Foo1 <<- Foo2 : Return std::map<std::string, std::string>
+     * Foo <<- Foo1 : Send result("{"Settings": {...}}")
        @enduml
      */
     void camera_setting_cb(const cgras_messages::CameraSettingGoalConstPtr & goal);
@@ -122,12 +122,6 @@ public:
      */
     void camera_reconnected_callback(void);
 
-    /**
-     * @brief camera_snap_shot_file_callback - the callback executed by the camera SDK when the camera
-     * downloads a snap-shot image file.
-     * @param filepath
-     */
-    void camera_snap_shot_file_callback(std::string filepath);
 
 private:
     // the local ROS node handle reference
@@ -136,6 +130,8 @@ private:
     camera_connection_manager * cam_man;
     // the RAM Drive path for snap-shots
     std::string ram_path;
+    // the properties settings
+    std::string properties_initial;
     // the action snap server
     camera_snap_action * snap_server;
     // the settings server
@@ -182,4 +178,12 @@ private:
      * is runing without errors.
      */
     void heartbeat_callback(const ros::TimerEvent&);
+
+    /**
+     * @brief set_initial_properties - If a set of propertied has been loaded, this method sets
+     * those properties in the camera.
+     * @return bool : true is completely successful, false if there was at least one error.
+     * @note See the error message to decide if the method actually failed.
+     */
+    bool set_initial_properties(void);
 };
