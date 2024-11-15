@@ -5,24 +5,24 @@
         "possible_values":[1,3,2,4],
         "possible_values_readable":["3:2","4:3","16:9","1:1"],
         "step":0,
-        "value":1,
-        "value_readable":"3:2"
+        "value":2,
+        "value_readable":"16:9"
     },
     "colortemp":{
         "name":"Colortemp",
         "possible_values":[2500,9900,100],
         "possible_values_readable":["2500","9900","100"],
         "step":100,
-        "value":0,
-        "value_readable":"0"
+        "value":2500,
+        "value_readable":"2500"
     },
     "exposure_bias_compensation":{
         "name":"Exposure Bias Compensation",
-        "possible_values":[],
-        "possible_values_readable":[],
+        "possible_values":[5000,4700,4300,4000,3700,3300,3000,2700,2300,2000,1700,1300,1000,700,300,0,4294966996,4294966596,4294966296,4294965996,4294965596,4294965296,4294964996,4294964596,4294964296,4294963996,4294963596,4294963296,4294962996,4294962596,4294962296],
+        "possible_values_readable":["5","4.7","4.3","4","3.7","3.3","3","2.7","2.3","2","1.7","1.3","1","0.7","0.3","0","-0.3","-0.7","-1","-1.3","-1.7","-2","-2.3","-2.7","-3","-3.3","-3.7","-4","-4.3","-4.7","-5"],
         "step":0,
-        "value":0,
-        "value_readable":"0"
+        "value":4294964296,
+        "value_readable":"-3"
     },
     "exposure_program_mode":{
         "name":"Exposure Program Mode",
@@ -34,16 +34,16 @@
     },
     "f_number":{
         "name":"F Number",
-        "possible_values":[],
-        "possible_values_readable":[],
+        "possible_values":[280,320,350,400,450,500,560,630,710,800,900,1000,1100,1300,1400,1600],
+        "possible_values_readable":["F2.8","F3.2","F3.5","F4","F4.5","F5","F5.6","F6.3","F7.1","F8","F9","F10","F11","F13","F14","F16"],
         "step":0,
         "value":400,
         "value_readable":"F4"
     },
     "focus_area":{
         "name":"Focus Area",
-        "possible_values":[],
-        "possible_values_readable":[],
+        "possible_values":[1,2,3,6,5,4,7],
+        "possible_values_readable":["Wide","Zone","Center","Flexible Spot L","Flexible Spot M","Flexible Spot S","Expand Flexible Spot"],
         "step":0,
         "value":1,
         "value_readable":"Wide"
@@ -66,8 +66,8 @@
     },
     "iso_sensitivity":{
         "name":"ISO Sensitivity",
-        "possible_values":[],
-        "possible_values_readable":[],
+        "possible_values":[16777215,268435506,268435520,268435536,100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,16000,20000,25600,32000,268475456,268486656,268499456,268515456,268537856],
+        "possible_values_readable":["ISO AUTO","ISO 50","ISO 64","ISO 80","ISO 100","ISO 125","ISO 160","ISO 200","ISO 250","ISO 320","ISO 400","ISO 500","ISO 640","ISO 800","ISO 1000","ISO 1250","ISO 1600","ISO 2000","ISO 2500","ISO 3200","ISO 4000","ISO 5000","ISO 6400","ISO 8000","ISO 10000","ISO 12800","ISO 16000","ISO 20000","ISO 25600","ISO 32000","ISO 40000","ISO 51200","ISO 64000","ISO 80000","ISO 102400"],
         "step":0,
         "value":16777215,
         "value_readable":"ISO AUTO"
@@ -90,8 +90,8 @@
     },
     "white_balance":{
         "name":"White Balance",
-        "possible_values":[],
-        "possible_values_readable":[],
+        "possible_values":[0,17,18,19,20,33,34,35,36,1,256,257,258,259],
+        "possible_values_readable":["AWB","Daylight","Shadow","Cloudy","Tungsten","Fluorescent_WarmWhite","Fluorescent_CoolWhite","Fluorescent_DayWhite","Fluorescent_Daylight","Underwater_Auto","ColorTemp","Custom_1","Custom_2","Custom_3"],
         "step":0,
         "value":0,
         "value_readable":"AWB"

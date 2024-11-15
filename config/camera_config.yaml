@@ -1,12 +1,14 @@
 use_camera: True
 camera_properties_json: "/home/projects/cgras_ws/src/cgras_ros_sonyrc/config/properties_initial.json"
-ram_path: "/home/projects/Pictures"
+ram_path: "/mnt/ramdisk"
 snap_topic: "/cgras/camera/snap"
 setting_topic: "/cgras/camera/setting"
 liveview_topic: "/cgras/camera/liveview"
 heartbeat_topic: "/cgras/camera/heartbeat"
+debug_topic: "/cgras/camera/debug"
 liveview_frame_rate: 15.0 # The Hz frame rate
 camera_reconnect_rate: 0.5 # The Hz rate for attempting camera reconnect ina catastrophic disconnect
 heartbeat_rate: 2.0 # every two seconds
+snapshot_timeout: 10.0 # if the snapshot fails if after full shutter an image file is not returned within this time
 
 # camera configuration parameters

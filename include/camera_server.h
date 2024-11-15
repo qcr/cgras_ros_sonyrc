@@ -132,6 +132,8 @@ private:
     std::string ram_path;
     // the properties settings
     std::string properties_initial;
+    // the already initialised varaible
+    bool already_initialised;
     // the action snap server
     camera_snap_action * snap_server;
     // the settings server
@@ -152,6 +154,14 @@ private:
     cgras_messages::SnapGoalConstPtr curr_goal;
     // the heartbeat publisher
     ros::Publisher heartbeat_pub;
+    // the debug publisher
+    ros::Publisher debug_pub;
+    // a timer for outputing debug info
+    ros::Timer debug_timer;
+    // a variable to measure if there are debug subscribers
+    bool has_debug_subs = false;
+    // the debug stream
+    std::stringstream debug_stream;
     // the liveview timer event
     ros::Timer liveview_timer;
     // the camera reconnect timer event
@@ -160,6 +170,8 @@ private:
     ros::Timer heartbeat_timer;
     // the reconnection indication variable
     bool is_camera_reconnecting;
+    // the snapshot timeout
+    unsigned int snapshot_time_out;
 
     /**
      * @brief liveview_timer_callback - the callback function for processing live-view image
@@ -186,4 +198,22 @@ private:
      * @note See the error message to decide if the method actually failed.
      */
     bool set_initial_properties(void);
+
+    /**
+     * @brief debug_connect_callback - the callback whenever the debug publisher gets a
+     * subscriber.
+     */
+    void debug_connect_callback(void);
+
+    /**
+     * @brief debug_disconnect_callback - the callback whenever the debug publisher loses
+     * a subscriber.
+     */
+    void debug_disconnect_callback(void);
+
+    /**
+     * @brief debug_publish_callback - the timer callback that publishes debug info
+     * periodically.
+     */
+    void debug_publish_callback(const ros::TimerEvent&);
 };

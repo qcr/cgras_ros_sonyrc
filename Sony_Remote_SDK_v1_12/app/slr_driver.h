@@ -305,6 +305,13 @@ public:
     bool disconnect();
 
     /**
+     * @brief get_debug - returns the console debug messages and flushes the
+     * debug stream.
+     * @return std::string : consol messages for debug
+     */
+    std::string get_debug(void);
+
+    /**
      * @brief OnConnected - overloaded from cli::CameraDevice - callback when this->connect(...)
      * is called.
      * @param version
@@ -346,6 +353,20 @@ public:
      */
     void OnCompleteDownload(CrChar* filename, CrInt32u type);
 
+    /**
+     * @brief OnPropertyChanged - overloaded from cli::CameraDevice - the callback that notifies the
+     * a property was changed
+     */
+    void OnPropertyChanged();
+
+    /**
+     * @brief OnPropertyChangedCodes - overloaded from cli::CameraDevice - the callback that notifies the
+     * a property was changed and their codes.
+     * @param num : the number of codes changed
+     * @param codes : the array of codes
+     */
+    void OnPropertyChangedCodes(CrInt32u num, CrInt32u* codes);
+
 private:
     // the error check
     bool error_check;
@@ -377,8 +398,12 @@ private:
     bool can_undo_properties;
     // the property enum to name map
     std::map<uint32_t, std::string> enumMap;
-    // the exposure time in ms
-    double exposure_time;
+    // the conditional variable for when a property changes
+    std::condition_variable property_cv;
+    // the property mutex
+    std::mutex property_mutex;
+    // the property set state
+    bool is_property_set = false;
     // make the property code map
     void make_property_code_mapping(void);
 };
@@ -494,9 +519,10 @@ public:
 
     /**
      * @brief take_snap_shot - takes a snap-shot using timed auto-focus.
+     * @param time_out : that amount of time in seconds to wait before failing.
      * @return bool : true if successful and false otherwise.
      */
-    bool take_snap_shot(void);
+    bool take_snap_shot(unsigned int time_out);
 
     /**
      * @brief set_connection_state_callbacks - sets the callback functions that respond
@@ -577,6 +603,12 @@ public:
      * @return std::string : the file path or empty string
      */
     std::string get_snapshot_filepath(void) { return snapshot_filepath; }
+
+    /**
+     * @brief get_debug - returns the console debug messages from the camera object.
+     * @return std::string : consol messages for debug
+     */
+    std::string get_debug(void);
 
 
 private:

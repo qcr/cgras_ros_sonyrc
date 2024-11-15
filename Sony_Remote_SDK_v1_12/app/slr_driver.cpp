@@ -170,8 +170,6 @@ camera_connection_manager::camera_connection_manager(void) {
     error_check = false;
     // set the current error message
     error_msg = "";
-    // redirect parent's cli::tout
-    cli::set_ostream(tout_stream);
     // initialise the camera list
     camera_list = nullptr;
     // set the selected default camera id
@@ -235,7 +233,6 @@ bool camera_connection_manager::is_camera_usb_listed(void) {
     error_msg = "";
     // if the usb pid is not listed
     if (!test_camera_pid(camera_pid)) {
-        cli::tout << camera_pid << "\n";
         // set the error check
         error_check = false;
         // set the error message
@@ -335,7 +332,6 @@ bool camera_connection_manager::get_first_camera(void) {
                 std::hex << cam_inf->GetUsbPid();
             // convert to string
             camera_pid = std::string(stream.str());
-            // cli::tout << "PID from device " << camera_pid << "\n";
             // set the focus callback
             the_camera->on_focus_warn_callback(std::bind(&camera_connection_manager::on_focus_warn_callback,
                                                          this, std::placeholders::_1));
@@ -376,9 +372,10 @@ bool camera_connection_manager::connect_selected_camera(void) {
 
 /**
  * @brief take_snap_shot - takes a snap-shot using timed auto-focus.
+ * @param time_out : that amount of time in seconds to wait before failing.
  * @return bool : true if successful and false otherwise.
  */
-bool camera_connection_manager::take_snap_shot(void) {
+bool camera_connection_manager::take_snap_shot(unsigned int time_out) {
     // set the current error check
     error_check = false;
     // set the current error message
@@ -419,10 +416,19 @@ bool camera_connection_manager::take_snap_shot(void) {
         std::unique_lock<std::mutex> lock(focus_mutex);
         is_focus_warn = false;  // Reset focus status
         focus_cv.wait(lock, [this] { return is_focus_warn; });
-        if (in_focus_warn_val == 2) {
-            cli::tout << "Focus Acquired! \n";
-        } else {
-            cli::tout << "Focus was not acquired! \n";
+        if (in_focus_warn_val != 2) {
+            // set the current error check
+            error_check = true;
+            // set the current error message
+            error_msg = "Error: Camera did not acquire focus. Try again. ";
+            // wait a moment before releasing the half-press lock
+            std::this_thread::sleep_for(30ms);
+            // release the half-press lock
+            if (!the_camera->shutter_half_press_up() ) {
+                // set the current error message
+                error_msg += *the_camera->get_error_message();
+            }
+            return false;
         }
     }
 
@@ -435,16 +441,34 @@ bool camera_connection_manager::take_snap_shot(void) {
     }
     // Wait for snapshot on download callback
     {
+        // set a timeout duration
+        const std::chrono::seconds timeout_duration(time_out);
+        // lock the snapshot mutex
         std::unique_lock<std::mutex> lock(snap_mutex);
-        is_snap_done = false;  // Reset snap status
+        // Reset snap status
+        is_snap_done = false;
         snapshot_filepath = "";
+
+        // Start a one-shot timer that will notify after timeout_duration
+        std::thread timer_thread([&]() {
+            // sllep for timeout
+            std::this_thread::sleep_for(timeout_duration);
+            // Notify the condition variable to end the wait should timeout expires
+            snap_cv.notify_one();
+        });
+        // wait for notification from either the on download callback or the timer
         snap_cv.wait(lock, [this] { return is_snap_done; });
-        if (snapshot_filepath == "") {
+        // if the path is empty
+        if (snapshot_filepath.empty()) {
             // set the current error check
             error_check = true;
             // set the current error message
-            error_msg = "Error: Failed to capture snapshot path";
+            error_msg = "Error: Failed to capture snapshot path. ";
+            // message the timeout case
+            if (!is_snap_done) error_msg += "File transfer timed out.";
         }
+        // Ensure timer_thread completes
+        timer_thread.join();
     }
     // shutter up
     if (!the_camera->shutter_up() ) {
@@ -611,8 +635,20 @@ void camera_connection_manager::set_snap_shot_file_download_callback(CallbackStr
  * @return std::string - the properties JSON string dump
  */
 std::string camera_connection_manager::get_camera_properties_json(void) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
     // get the property map
     JSONPropertyMap * props = the_camera->get_selected_properties_as_json();
+    // if there was an error
+    if (the_camera->was_there_an_error()) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return "";
+    }
     // define a json object
     json j_ob;
     // Populate the JSON object with the properties
@@ -749,7 +785,7 @@ bool camera_connection_manager::set_camera_properties_recursive_json(json & prop
             return false;
         }
         // sleep for a moment
-        std::this_thread::sleep_for(500ms);
+        std::this_thread::sleep_for(1s);
         // get the properties after this change
         cam_props = the_camera->get_selected_properties_as_json();
         // clear writable
@@ -827,6 +863,20 @@ void camera_connection_manager::on_snapshot_callback(std::string filepath) {
 }
 
 /**
+ * @brief get_debug - returns the console debug messages from the camera object.
+ * @return std::string : consol messages for debug
+ */
+std::string camera_connection_manager::get_debug(void) {
+    // if the camera exists
+    if (the_camera != nullptr) {
+        // return any debug
+        return the_camera->get_debug();
+    }
+    // return empty string
+    return "";
+}
+
+/**
  * @brief slr_driver - constructs the driver class
  */
 slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camera_info):
@@ -835,8 +885,6 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     error_check = false;
     // set the current error message
     error_msg = "";
-    // redirect parent's cli::tout
-    cli::set_ostream(tout_stream);
     // set the default file path
     cli::text path = fs::current_path().native();
     save_path = path.data();
@@ -1050,17 +1098,18 @@ bool slr_driver::load_properties_min(void) {
         auto prop = prop_list[i];
         // get the code
         uint32_t code = prop.GetCode();
+        //cli::tout << code << "\n";
         // get the property name
         std::string prop_name = enumMap[code];
         // get the key version
         std::string prop_key = string_to_key(prop_name);
-        // set the property type
-        (*available_settings)[prop_key].data_type = prop.GetValueType();
         // select based on property code
         switch (code) {
             case SCRSDK::CrDeviceProperty_FNumber: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint16_t> prop_e;
                 // set the property entry
@@ -1073,6 +1122,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_ShutterSpeed: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint32_t> prop_e;
                 // set the property entry
@@ -1085,6 +1136,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_ExtendedShutterSpeed: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint64_t> prop_e;
                 // set the property entry
@@ -1097,6 +1150,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_WhiteBalance: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint16_t> prop_e;
                 // set the property entry
@@ -1109,6 +1164,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_WhiteBalanceTint: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<int8_t> prop_e;
                 // set the property entry
@@ -1123,6 +1180,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_IsoSensitivity: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint32_t> prop_e;
                 // set the property entry
@@ -1135,6 +1194,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_ExposureProgramMode: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint32_t> prop_e;
                 // set the property entry
@@ -1147,6 +1208,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_FocusMode: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint16_t> prop_e;
                 // set the property entry
@@ -1159,6 +1222,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_FocusArea: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint16_t> prop_e;
                 // set the property entry
@@ -1171,6 +1236,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_AspectRatio: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint16_t> prop_e;
                 // set the property entry
@@ -1183,6 +1250,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_Colortemp: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint16_t> prop_e;
                 // set the property entry
@@ -1196,6 +1265,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_StillImageQuality: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint16_t> prop_e;
                 // set the property entry
@@ -1208,6 +1279,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_ImageSize: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<uint16_t> prop_e;
                 // set the property entry
@@ -1220,6 +1293,8 @@ bool slr_driver::load_properties_min(void) {
             case SCRSDK::CrDeviceProperty_ExposureBiasCompensation: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
                 // define a property entry object
                 cli::PropertyValueEntry<int16_t> prop_e;
                 // set the property entry
@@ -1256,6 +1331,9 @@ bool slr_driver::load_properties_min(void) {
  * @return std::string : the JSON properties list
  */
 JSONPropertyMap * slr_driver::get_selected_properties_as_json(void) {
+    // set the error state
+    error_check = false;
+    error_msg = "";
     // back up the current settings
     prev_available_settings->clear(); (*prev_available_settings) = (*available_settings);
     // clear the JSON map
@@ -1269,10 +1347,10 @@ JSONPropertyMap * slr_driver::get_selected_properties_as_json(void) {
 }
 
 /**
-     * @brief undo_last_properties_change - restores the previous property settings if
-     * the property settings can be undone.
-     * @return bool : true is successful, otherwise false
-     */
+ * @brief undo_last_properties_change - restores the previous property settings if
+ * the property settings can be undone.
+ * @return bool : true is successful, otherwise false
+ */
 bool slr_driver::undo_last_properties_change(void) {
     // set the error state
     error_check = false;
@@ -1456,6 +1534,13 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
                     // set the error state
                     error_check = true;
                     error_msg += "Failed to set property called " + pair.first + "; ";
+                } else {
+                    // wait until the property was set
+                    {
+                        std::unique_lock<std::mutex> lock(property_mutex);
+                        is_property_set = false;  // Reset property status
+                        property_cv.wait(lock, [this] { return is_property_set; });
+                    }
                 }
             } else {
                 // set the error state
@@ -1502,10 +1587,31 @@ bool slr_driver::set_properties_simple(JSONPropertyMap & props) {
             // set the error state
             error_check = true;
             error_msg += "Failed to set property called " + pair.first + "; ";
+        } else {
+            // wait until the property was set
+            {
+                std::unique_lock<std::mutex> lock(property_mutex);
+                is_property_set = false;  // Reset property status
+                property_cv.wait(lock, [this] { return is_property_set; });
+            }
         }
     }
     // return the error state
     return !error_check;
+}
+
+/**
+     * @brief get_debug - returns the console debug messages and flushes the
+     * debug stream.
+     * @return std::string : consol messages for debug
+     */
+std::string slr_driver::get_debug(void) {
+    // set the string
+    std::string retStr = tout_stream.str();
+    // clear the stream
+    tout_stream.str("");
+    // return the string
+    return retStr;
 }
 
 void slr_driver::OnConnected(SCRSDK::DeviceConnectionVersioin version) {
@@ -1515,7 +1621,7 @@ void slr_driver::OnConnected(SCRSDK::DeviceConnectionVersioin version) {
     // reset the did disconnect variable
     did_disconnect = false;
     cli::text id(this->get_id());
-    cli::tout << "Connected to " << m_info->GetModel() << " (" << id.data() << ")\n";
+    tout_stream << "Connected to " << m_info->GetModel() << " (" << id.data() << ")\n";
 }
 
 /**
@@ -1536,7 +1642,7 @@ void slr_driver::OnCompleteDownload(CrChar* filename, CrInt32u type) {
         }
         break;
     case SCRSDK::CrDownloadSettingFileType_Setup:
-        cli::tout << "Complete download. Camera Setting File: " << file.data() << '\n';
+        tout_stream << "Complete download. Camera Setting File: " << file.data() << '\n';
         break;
     default:
         break;
@@ -1544,7 +1650,7 @@ void slr_driver::OnCompleteDownload(CrChar* filename, CrInt32u type) {
 }
 
 void slr_driver::OnDisconnected(CrInt32u error) {
-    cli::tout << "Camera disconnected \n";
+    tout_stream << "Camera disconnected \n";
     // update the device connection state
     m_connected.store(false);
     // get this camera id
@@ -1565,55 +1671,55 @@ void slr_driver::OnWarning(CrInt32u warning) {
         did_disconnect = true;
         // call the on disconnect callback
         if (on_disconnect_callback != nullptr) on_disconnect_callback();
-        cli::tout << "Device Disconnected. Reconnecting... " << m_info->GetModel() << " (" << id.data() << ")\n";
+        tout_stream << "Device Disconnected. Reconnecting... " << m_info->GetModel() << " (" << id.data() << ")\n";
         return;
     }
     switch (warning) {
         case SCRSDK::CrWarning_ContentsTransferMode_Invalid:
         case SCRSDK::CrWarning_ContentsTransferMode_DeviceBusy:
         case SCRSDK::CrWarning_ContentsTransferMode_StatusError:
-            cli::tout << "\nThe camera is in a condition where it cannot transfer content.\n\n";
-            cli::tout << "Please input '0' to return to the TOP-MENU and connect again.\n";
+            tout_stream << "\nThe camera is in a condition where it cannot transfer content.\n\n";
+            tout_stream << "Please input '0' to return to the TOP-MENU and connect again.\n";
             break;
         case SCRSDK::CrWarning_ContentsTransferMode_CanceledFromCamera:
-            cli::tout << "\nContent transfer mode canceled.\n";
+            tout_stream << "\nContent transfer mode canceled.\n";
             break;
         case SCRSDK::CrWarning_CameraSettings_Read_Result_OK:
-            cli::tout << "\nConfiguration file read successfully.\n\n";
+            tout_stream << "\nConfiguration file read successfully.\n\n";
             break;
         case SCRSDK::CrWarning_CameraSettings_Read_Result_NG:
-            cli::tout << "\nFailed to load configuration file\n\n";
+            tout_stream << "\nFailed to load configuration file\n\n";
             break;
         case SCRSDK::CrWarning_CameraSettings_Save_Result_NG:
-            cli::tout << "\nConfiguration file save request failed.\n\n";
+            tout_stream << "\nConfiguration file save request failed.\n\n";
             break;
         case SCRSDK::CrWarning_RequestDisplayStringList_Success:
-            cli::tout << "\nRequest for DisplayStringList  successfully\n\n";
+            tout_stream << "\nRequest for DisplayStringList  successfully\n\n";
             break;
         case SCRSDK::CrWarning_RequestDisplayStringList_Error:
-            cli::tout << "\nFailed to Request for DisplayStringList\n\n";
+            tout_stream << "\nFailed to Request for DisplayStringList\n\n";
             break;
         case SCRSDK::CrWarning_CustomWBCapture_Result_OK:
-            cli::tout << "\nCustom WB capture successful.\n\n";
+            tout_stream << "\nCustom WB capture successful.\n\n";
             break;
         case SCRSDK::CrWarning_CustomWBCapture_Result_Invalid:
         case SCRSDK::CrWarning_CustomWBCapture_Result_NG:
-            cli::tout << "\nCustom WB capture failure.\n\n";
+            tout_stream << "\nCustom WB capture failure.\n\n";
             break;
         case SCRSDK::CrWarning_FocusPosition_Result_Invalid:
-            cli::tout << "\nFocus Position Result Invalid.\n\n";
+            tout_stream << "\nFocus Position Result Invalid.\n\n";
             break;
         case SCRSDK::CrWarning_FocusPosition_Result_OK:
-            cli::tout << "\nFocus Position Result OK.\n\n";
+            tout_stream << "\nFocus Position Result OK.\n\n";
             break;
         case SCRSDK::CrWarning_FocusPosition_Result_NG:
-            cli::tout << "\nFocus Position Result NG.\n\n";
+            tout_stream << "\nFocus Position Result NG.\n\n";
             break;
         case SCRSDK::CrWarning_ControlMonitoring_Result_Start_Failed:
-            cli::tout << "\nMonitoring Start Failed.\n\n";
+            tout_stream << "\nMonitoring Start Failed.\n\n";
             break;
         case SCRSDK::CrWarning_ControlMonitoring_Result_Stop_Failed:
-            cli::tout << "\nMonitoring Stop Failed.\n\n";
+            tout_stream << "\nMonitoring Stop Failed.\n\n";
             break;
         case SCRSDK::CrWarning_ControlMonitoring_Result_Invalid:
         case SCRSDK::CrWarning_ControlMonitoring_Result_SystemError:
@@ -1622,33 +1728,33 @@ void slr_driver::OnWarning(CrInt32u warning) {
         case SCRSDK::CrWarning_ControlMonitoring_Result_AlreadyStartedInDifferentType:
         case SCRSDK::CrWarning_ControlMonitoring_Result_MonitoringStopped:
         case SCRSDK::CrWarning_ControlMonitoring_Result_InvalidParameter:
-            cli::tout << "\nMonitoring Result NG.\n\n"; cli::tout << warning;
+            tout_stream << "\nMonitoring Result NG.\n\n"; tout_stream << warning;
             break;
         case SCRSDK::CrWarning_ControlMonitoring_LostReceiving:
-            cli::tout << "\nMonitoring Lost Receiving.\n\n";
+            tout_stream << "\nMonitoring Lost Receiving.\n\n";
             break;
         case SCRSDK::CrWarning_RequestZoomAndFocusPreset_Result_Success:
-            cli::tout << "\nRequest for ZoomAndFocusPreset successfully\n\n";
+            tout_stream << "\nRequest for ZoomAndFocusPreset successfully\n\n";
             break;
         case SCRSDK::CrWarning_RequestZoomAndFocusPreset_Result_DeviceBusy:
         case SCRSDK::CrWarning_RequestZoomAndFocusPreset_Result_Error:
-            cli::tout << "\nFailed to Request for ZoomAndFocusPreset\n\n";
+            tout_stream << "\nFailed to Request for ZoomAndFocusPreset\n\n";
             break;
         case SCRSDK::CrWarning_Format_Failed:
             m_media_formatComplete = true;
-            cli::tout << std::endl << "Format failed \n\n";
+            tout_stream << std::endl << "Format failed \n\n";
             break;
         case SCRSDK::CrWarning_Format_Invalid:
             m_media_formatComplete = true;
-            cli::tout << std::endl << "Format invalid \n\n";
+            tout_stream << std::endl << "Format invalid \n\n";
             break;
         case SCRSDK::CrWarning_Format_Complete:
             m_media_formatComplete = true;
-            cli::tout << std::endl << "Format completed \n\n";
+            tout_stream << std::endl << "Format completed \n\n";
             break;
         case SCRSDK::CrWarning_Format_Canceled:
             m_media_formatComplete = true;
-            cli::tout << std::endl << "Format canceled \n\n";
+            tout_stream << std::endl << "Format canceled \n\n";
             break;
         default:
             return;
@@ -1656,28 +1762,28 @@ void slr_driver::OnWarning(CrInt32u warning) {
 }
 
 void slr_driver::OnWarningExt(CrInt32u warning, CrInt32 param1, CrInt32 param2, CrInt32 param3) {
-    cli::tout << "<Receive>\n";
+    tout_stream << "<Receive>\n";
     printf("warning: 0x%08X\n", warning);
     printf(" param1: 0x%08X\n", param1);
     printf(" param2: 0x%08X\n", param2);
     printf(" param3: 0x%08X\n", param3);
-    cli::tout << "\n<warning>\n";
-    cli::tout << " 0x00060001: CrWarningExt_AFStatus\n";
-    cli::tout << "             <param1> enum CrWarningExt_AFStatusParam\n";
-    cli::tout << "                      0x00000001: CrWarningExt_AFStatusParam_Unlocked\n";
-    cli::tout << "                      0x00000002: CrWarningExt_AFStatusParam_Focused_AF_S\n";
-    cli::tout << "                      0x00000003: CrWarningExt_AFStatusParam_NotFocused_AF_S\n";
-    cli::tout << "                      etc.\n";
-    cli::tout << " 0x00060002: CrWarningExt_OperationResults\n";
-    cli::tout << "             <param1> enum CrSdkApi\n";
-    cli::tout << "                      0x00000002: CrSdkApi_SetDeviceProperty\n";
-    cli::tout << "                      0x00000003: CrSdkApi_SendCommand\n";
-    cli::tout << "             <param2> CrDevicePropertyCode or CrCommandId\n";
-    cli::tout << "             <param3> enum CrWarningExt_OperationResultsParam\n";
-    cli::tout << "                      0x00000000: CrWarningExt_OperationResultsParam_Invalid\n";
-    cli::tout << "                      0x00000001: CrWarningExt_OperationResultsParam_OK\n";
-    cli::tout << "                      0x00000002: CrWarningExt_OperationResultsParam_NG\n";
-    cli::tout << "                      etc.\n";
+    tout_stream << "\n<warning>\n";
+    tout_stream << " 0x00060001: CrWarningExt_AFStatus\n";
+    tout_stream << "             <param1> enum CrWarningExt_AFStatusParam\n";
+    tout_stream << "                      0x00000001: CrWarningExt_AFStatusParam_Unlocked\n";
+    tout_stream << "                      0x00000002: CrWarningExt_AFStatusParam_Focused_AF_S\n";
+    tout_stream << "                      0x00000003: CrWarningExt_AFStatusParam_NotFocused_AF_S\n";
+    tout_stream << "                      etc.\n";
+    tout_stream << " 0x00060002: CrWarningExt_OperationResults\n";
+    tout_stream << "             <param1> enum CrSdkApi\n";
+    tout_stream << "                      0x00000002: CrSdkApi_SetDeviceProperty\n";
+    tout_stream << "                      0x00000003: CrSdkApi_SendCommand\n";
+    tout_stream << "             <param2> CrDevicePropertyCode or CrCommandId\n";
+    tout_stream << "             <param3> enum CrWarningExt_OperationResultsParam\n";
+    tout_stream << "                      0x00000000: CrWarningExt_OperationResultsParam_Invalid\n";
+    tout_stream << "                      0x00000001: CrWarningExt_OperationResultsParam_OK\n";
+    tout_stream << "                      0x00000002: CrWarningExt_OperationResultsParam_NG\n";
+    tout_stream << "                      etc.\n";
 
     // if the warning gives a focus state
     if (warning == SCRSDK::CrWarningExt_AFStatus && param1 > 1) {
@@ -1687,6 +1793,29 @@ void slr_driver::OnWarningExt(CrInt32u warning, CrInt32 param1, CrInt32 param2, 
             on_focus_warn((unsigned int)param1);
         }
     }
+}
+
+/**
+ * @brief OnPropertyChanged - overloaded from cli::CameraDevice - the callback that notifies the
+ * a property was changed
+ */
+void slr_driver::OnPropertyChanged() {
+    // lock the property mutex
+    std::lock_guard<std::mutex> lock(property_mutex);
+    // set the property set state
+    is_property_set = true;
+    // notify the property set
+    property_cv.notify_one();
+}
+
+/**
+ * @brief OnPropertyChangedCodes - overloaded from cli::CameraDevice - the callback that notifies the
+ * a property was changed and their codes.
+ * @param num : the number of codes changed
+ * @param codes : the array of codes
+ */
+void slr_driver::OnPropertyChangedCodes(CrInt32u num, CrInt32u* codes) {
+
 }
 
 // make the property code map

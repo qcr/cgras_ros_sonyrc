@@ -1,6 +1,22 @@
 
 #include "camera_server.h"
 
+void stripTrailingNewlinesExceptOne(std::stringstream& ds) {
+    // Extract the content of the stream
+    std::string content = ds.str();
+    // Find the position of the last non-newline character
+    auto last_non_newline = content.find_last_not_of('\n');
+    // If there are trailing newlines, keep only one
+    if (last_non_newline != std::string::npos) {
+        content.erase(last_non_newline + 2);  // Keep one trailing newline
+    } else {
+        // If the entire string was newlines, leave only one
+        content = "\n";
+    }
+    // Clear the original stream and replace it with the modified content
+    ds.str(content);
+}
+
 /**
  * @brief camera_server - The camera service contructor
  * @param nh : the ROS node handle
@@ -16,6 +32,8 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     std::string liveview_top;
     // the heartbeat topic
     std::string heartbeat_top;
+    // the debug topic
+    std::string debug_top;
     // the live-view rate in Hz
     double liveview_rate = 15.0;
     // the camera reconnect rate in Hz
@@ -25,40 +43,63 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     // initialise the properties path
     std::string properties_initial_path = "";
     // the empty properties list
-    properties_initial = "{\"properties\":{}}";
+    properties_initial = "";
+    // not yet initialised
+    already_initialised = false;
+    // the snapshot timeout in seconds
+    snapshot_time_out = 5;
 
     if (!ros::param::get("snap_topic", snap_top) ) {
-        snap_top = "cslics/cgras/camera/snap";
-        ROS_INFO("Failed to load snap_topic from the parameter server, using %s instead.", snap_top.c_str());
+        snap_top = "/cgras/camera/snap";
+        // ROS_INFO("Failed to load snap_topic from the parameter server, using %s instead.", snap_top.c_str());
+        debug_stream << "Failed to load snap_topic from the parameter server, using " << snap_top << " instead.\n";
     }
     if (!ros::param::get("setting_topic", setting_top) ) {
-        setting_top = "cslics/cgras/camera/setting";
-        ROS_INFO("Failed to load setting_topic from the parameter server, using %s instead.", setting_top.c_str());
+        setting_top = "/cgras/camera/setting";
+        // ROS_INFO("Failed to load setting_topic from the parameter server, using %s instead.", setting_top.c_str());
+        debug_stream << "Failed to load setting_topic from the parameter server, using " << setting_top << " instead.\n";
     }
     if (!ros::param::get("liveview_topic", liveview_top)) {
         liveview_top = "/cgras/camera/liveview";
-        ROS_INFO("Failed to load liveview_topic from the parameter server, using %s instead.", liveview_top.c_str());
+        // ROS_INFO("Failed to load liveview_topic from the parameter server, using %s instead.", liveview_top.c_str());
+        debug_stream << "Failed to load liveview_topic from the parameter server, using " << liveview_top << " instead.\n";
     }
     if (!ros::param::get("heartbeat_topic", heartbeat_top)) {
         heartbeat_top = "/cgras/camera/heartbeat";
-        ROS_INFO("Failed to load heartbeat_topic from the parameter server, using %s instead.", heartbeat_top.c_str());
+        // ROS_INFO("Failed to load heartbeat_topic from the parameter server, using %s instead.", heartbeat_top.c_str());
+        debug_stream << "Failed to load heartbeat_topic from the parameter server, using " << heartbeat_top << " instead.\n";
+    }
+    if (!ros::param::get("debug_topic", debug_top)) {
+        debug_top = "/cgras/camera/debug";
+        // ROS_INFO("Failed to load debug_topic from the parameter server, using %s instead.", debug_top.c_str());
+        debug_stream << "Failed to load debug_topic from the parameter server, using " << debug_top << " instead.\n";
     }
     if (!ros::param::get("liveview_frame_rate", liveview_rate)) {
         liveview_rate = 15.0;
-        ROS_INFO("Failed to load liveview_frame_rate from the parameter server, using %f instead.", liveview_rate);
+        // ROS_INFO("Failed to load liveview_frame_rate from the parameter server, using %f instead.", liveview_rate);
+        debug_stream << "Failed to load liveview_frame_rate from the parameter server, using " << liveview_rate << " instead.\n";
     }
     if (!ros::param::get("camera_reconnect_rate", camera_reconnect_rate)) {
         camera_reconnect_rate = 0.5;
-        ROS_INFO("Failed to load camera_reconnect_rate from the parameter server, using %f instead.", camera_reconnect_rate);
+        // ROS_INFO("Failed to load camera_reconnect_rate from the parameter server, using %f instead.", camera_reconnect_rate);
+        debug_stream << "Failed to load camera_reconnect_rate from the parameter server, using " << camera_reconnect_rate << " instead.\n";
     }
     if (!ros::param::get("heartbeat_rate", heartbeat_rate)) {
         heartbeat_rate = 2.0;
-        ROS_INFO("Failed to load heartbeat_rate from the parameter server, using %f instead.", heartbeat_rate);
+        // ROS_INFO("Failed to load heartbeat_rate from the parameter server, using %f instead.", heartbeat_rate);
+        debug_stream << "Failed to load heartbeat_rate from the parameter server, using " << heartbeat_rate << " instead.\n";
     }
+    // temp variable
+    double snap_to = 10.0;
+    if (!ros::param::get("snapshot_timeout", snap_to)) {
+        // ROS_INFO("Failed to load snapshot_timeout from the parameter server, using %u instead.", snapshot_time_out);
+        debug_stream << "Failed to load snapshot_timeout from the parameter server, using " << snapshot_time_out << " instead.\n";
+    } else { snapshot_time_out = (unsigned int)snap_to; }
     if (!ros::param::get("ram_path", ram_path)) {
         // get the current working path
         ram_path = fs::current_path().native();
-        ROS_INFO("Failed to load ram_path from the parameter server, using %s instead.", ram_path.c_str());
+        // ROS_INFO("Failed to load ram_path from the parameter server, using %s instead.", ram_path.c_str());
+        debug_stream << "Failed to load ram_path from the parameter server, using " << ram_path << " instead.\n";
     }
     // get the ram path
     fs::path dirPath(ram_path);
@@ -66,15 +107,18 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     if (!fs::exists(dirPath) || !fs::is_directory(dirPath)) {
         // get the current working path
         ram_path = fs::current_path().native();
-        ROS_INFO("Error: The (ram_path) path %s does not exist, using %s instead.", dirPath.string().c_str(), ram_path.c_str());
+        // ROS_INFO("Error: The (ram_path) path %s does not exist, using %s instead.", dirPath.string().c_str(), ram_path.c_str());
+        debug_stream << "Error: The (ram_path) path "<< dirPath.string() << " does not exist, using " << ram_path << " instead.\n";
     }
     if (!ros::param::get("camera_properties_json", properties_initial_path)) {
-        ROS_INFO("Failed to load camera_properties_json from the parameter server, using %s instead.",
-                 properties_initial_path.c_str());
+        // ROS_INFO("Failed to load camera_properties_json from the parameter server, using %s instead.",
+        //         properties_initial_path.c_str());
+        debug_stream << "Failed to load camera_properties_json from the parameter server, using " << properties_initial_path << " instead.\n";
     } else {
         // if the file does not exist
         if (!fs::exists(properties_initial_path)) {
-            ROS_INFO("Error: The (camera_properties_json) path %s does not exist.", properties_initial_path.c_str());
+            // ROS_INFO("Error: The (camera_properties_json) path %s does not exist.", properties_initial_path.c_str());
+            debug_stream << "Error: The (camera_properties_json) path "<< properties_initial_path << " does not exist.\n";
             properties_initial_path = "";
         } else {
             // Open the properties JSON file
@@ -91,7 +135,8 @@ camera_server::camera_server(ros::NodeHandle * nh) {
                 properties_initial = jsonData.dump();
             } else {
                 // report the error
-                ROS_INFO("Error: Unable to open file %s", properties_initial_path.c_str());
+                // ROS_INFO("Error: Unable to open file %s", properties_initial_path.c_str());
+                debug_stream << "Error: Unable to open file "<< properties_initial_path << " \n";
             }
         }
     }
@@ -114,6 +159,10 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     live_view_publisher = live_view_image_trans->advertise(liveview_top, 1);
     // create the heartbeat publisher
     heartbeat_pub = this_nh->advertise<std_msgs::String>(heartbeat_top, 1);
+    // create the debug publisher
+    debug_pub = this_nh->advertise<std_msgs::String>(debug_top, 10,
+                                                     boost::bind(&camera_server::debug_connect_callback, this),
+                                                     boost::bind(&camera_server::debug_disconnect_callback, this));
     // create an SDK camera manager
     cam_man = new camera_connection_manager();
     // initialise the live-view image
@@ -128,6 +177,8 @@ camera_server::camera_server(ros::NodeHandle * nh) {
                                            &camera_server::heartbeat_callback, this);
     // make sure the heartbeat timer is not started yet
     heartbeat_timer.stop();
+    // create the debug timer event
+    debug_timer = this_nh->createTimer(ros::Duration(0.1), &camera_server::debug_publish_callback, this);
     // create the camera reconnect timer event
     reconnect_timer = this_nh->createTimer(ros::Duration(1.0/camera_reconnect_rate),
                                          &camera_server::camera_timed_reconnect_callback, this);
@@ -168,27 +219,32 @@ bool camera_server::connect_to_camera(void) {
 #ifndef DEBUGGING
     // attempt to initialise the SDK
     if (!cam_man->initialise_sdk()) {
-        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        // ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        debug_stream << "CamMan Error: " << cam_man->get_error_message() << " \n";
         return false;
     }
     // enumerate cameras
     if (!cam_man->enumerate_cameras()) {
-        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        // ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        debug_stream << "CamMan Error: " << cam_man->get_error_message() << " \n";
         return false;
     }
     // get the first available USB camera
     if (!cam_man->get_first_camera()) {
-        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        // ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        debug_stream << "CamMan Error: " << cam_man->get_error_message() << " \n";
         return false;
     }
     // test the USB camera is showing up in the lsusb call
     if (!cam_man->is_camera_usb_listed()) {
-        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        // ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        debug_stream << "CamMan Error: " << cam_man->get_error_message() << " \n";
         return false;
     }
     // connect the camera
     if (!cam_man->connect_selected_camera()) {
-        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        // ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        debug_stream << "CamMan Error: " << cam_man->get_error_message() << " \n";
         return false;
     }
 #endif
@@ -197,6 +253,16 @@ bool camera_server::connect_to_camera(void) {
     // set the camera callbacks
     cam_man->set_connection_state_callbacks(std::bind(&camera_server::camera_disconnected_callback, this),
                                             std::bind(&camera_server::camera_reconnected_callback, this));
+
+    // give time for the camera to ready
+    ros::Duration(2.0).sleep();
+    // if this is the first time through
+    if (!already_initialised) {
+        // apply the inital settings
+        set_initial_properties();
+        // make sure not to repeat on reconnection
+        already_initialised = true;
+    }
     // return the success state
     return true;
 }
@@ -237,7 +303,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
         // make sure the live-view via timer callback is stopped
         liveview_timer.stop();
         //if snap shot fails
-        if (!cam_man->take_snap_shot()) {
+        if (!cam_man->take_snap_shot(snapshot_time_out)) {
             // set error message
             camera_snap_result.error = "Error: Camera failed to capture a snap-shot image. ";
             camera_snap_result.error += *cam_man->get_error_message();
@@ -289,7 +355,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             // if there was a preempt request
             if (snap_server->isPreemptRequested()) {
                 // send the preempt result
-                ROS_INFO("snap goal: preemption received");
+                // ROS_INFO("snap goal: preemption received");
                 snap_server->setPreempted(camera_snap_result);
             } else {
                 // send the success result
@@ -480,7 +546,8 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
             // attempt to set properties
             if (cam_man->set_camera_properties_json(json_val)) {
                 if (cam_man->was_there_an_error()) {
-                    ROS_INFO("Success but with an error: %s", camera_setting_result.error.c_str());
+                    // ROS_INFO("Camera Setting: Success but with some errors: %s", camera_setting_result.error.c_str());
+                    debug_stream << "Camera Setting: Success but with some errors: " << camera_setting_result.error << " \n";
                 }
                 // set success
                 camera_setting_result.config = cam_man->get_camera_properties_json();
@@ -489,7 +556,8 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
             } else {
                 // the error message
                 camera_setting_result.error = *cam_man->get_error_message();
-                ROS_INFO("%s", camera_setting_result.error.c_str());
+                // ROS_INFO("%s", camera_setting_result.error.c_str());
+                debug_stream << camera_setting_result.error << " \n";
                 // send the result aborted
                 settings_server->setAborted(camera_setting_result);
             }
@@ -515,7 +583,9 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
             settings_server->setAborted(camera_setting_result);
         }
 
-    } else {
+    // } else if (goal_command == "colour_calibrate") {
+
+    }else {
         // the error message
         camera_setting_result.error = "Error: The " + goal_command + " command is either malformed or not implemented.";
         // send the result aborted
@@ -532,7 +602,8 @@ bool camera_server::refresh_live_view_image(void) {
     // get the latest live-view image from the camera
     if (!cam_man->update_live_view_image()) {
         // log error message
-        ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        // ROS_INFO("CamMan Error: %s", cam_man->get_error_message()->c_str());
+        debug_stream << "CamMan Error: " << *cam_man->get_error_message() << " \n";
         return false;
     }
     // get a pointer to the camera manager's cv Mat image object
@@ -574,7 +645,8 @@ void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
         heartbeat_timer.stop();
         // stop the live-view
         liveview_timer.stop();
-        ROS_INFO("LIVE VIEW STOPPED!");
+        // ROS_INFO("LIVE VIEW STOPPED!");
+        debug_stream << "LIVE VIEW STOPPED!\n";
         return;
     }
     // update the live-view image
@@ -594,7 +666,8 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
     is_camera_reconnecting = true;
     // do basic test first
     if (cam_man->is_camera_connected() && cam_man->is_camera_usb_listed()) {
-        ROS_INFO("Camera is connected");
+        // ROS_INFO("Camera is connected");
+        debug_stream << "Camera is connected \n";
         // stop the reconnect timer
         reconnect_timer.stop();
         // start the live-view again
@@ -603,17 +676,20 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
         heartbeat_timer.start();
         // no longer reconnecting
         is_camera_reconnecting = false;
-        ROS_INFO("LIVE VIEW STARTED!");
+        // ROS_INFO("LIVE VIEW STARTED!");
+        debug_stream << "LIVE VIEW STARTED! \n";
         return;
     }
-    ROS_INFO("TRYING TO CONNECT");
+    // ROS_INFO("TRYING TO CONNECT");
+    debug_stream << "TRYING TO CONNECT \n";
     // release and try again
     release_the_camera();
     // give time for the camera to ready
     ros::Duration(2.0).sleep();
     // try to reconnect
     if (connect_to_camera()) {
-        ROS_INFO("Camera is connected");
+        // ROS_INFO("Camera is connected");
+        debug_stream << "Camera is connected \n";
         // stop the reconnect timer
         reconnect_timer.stop();
         // wait a few seconds before liveview
@@ -624,7 +700,8 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
         heartbeat_timer.start();
         // no longer reconnecting
         is_camera_reconnecting = false;
-        ROS_INFO("LIVE VIEW STARTED!");
+        // ROS_INFO("LIVE VIEW STARTED!");
+        debug_stream << "LIVE VIEW STARTED! \n";
     }
 #else
     // stop the reconnect timer
@@ -686,21 +763,81 @@ void camera_server::heartbeat_callback(const ros::TimerEvent&) {
  * @note See the error message to decide if the method actually failed.
  */
 bool camera_server::set_initial_properties(void) {
+    // if no properties to set
+    if (properties_initial.empty()) {
+        // ROS_INFO("Initial properties is an empty set.");
+        debug_stream << "Initial properties is an empty set. \n";
+        return false;
+    }
     // declare a json
     json jsonData;
     // try and convert the loaded properties to JSON
     try {
         json jsonData = json::parse(properties_initial);
     } catch (json::parse_error& e) {
-        ROS_INFO("JSON parsing error: %s.", e.what());
+        // ROS_INFO("JSON parsing error: %s.", e.what());
+        debug_stream << "JSON parsing error: " << e.what() << " \n";
         return false;
     }
+    ROS_INFO("%s", properties_initial.c_str());
     // set the poperties recursively
     if (!cam_man->set_camera_properties_recursive_json(jsonData)) {
-        ROS_INFO("Some errors while setting properties %s.", cam_man->get_error_message()->c_str());
+        // ROS_INFO("Some errors while setting properties %s.", cam_man->get_error_message()->c_str());
+        debug_stream << "Some errors while setting properties " << *cam_man->get_error_message() << " \n";
         ROS_INFO("%s", cam_man->get_camera_properties_json().c_str());
         return false;
     }
     ROS_INFO("%s", cam_man->get_camera_properties_json().c_str());
     return true;
+}
+
+/**
+ * @brief debug_connect_callback - the callback whenever the debug publisher gets a
+ * subscriber.
+ */
+void camera_server::debug_connect_callback(void) {
+    // there is at least one subscriber
+    has_debug_subs = true;
+    // ROS_INFO("Have Sub");
+}
+
+/**
+ * @brief debug_disconnect_callback - the callback whenever the debug publisher loses
+ * a subscriber.
+ */
+void camera_server::debug_disconnect_callback(void) {
+    // get the greater than zero subscriber state
+    has_debug_subs = (debug_pub.getNumSubscribers() > 0);
+    // ROS_INFO("Have No Sub");
+}
+
+/**
+ * @brief debug_publish_callback - the timer callback that publishes debug info
+ * periodically.
+ */
+void camera_server::debug_publish_callback(const ros::TimerEvent&) {
+    // strip trailing '\n' characters
+    stripTrailingNewlinesExceptOne(debug_stream);
+    // if there is debug to publish
+    if (debug_stream.str().size() > 2) {
+        // ROS_INFO("%u", (int)has_debug_subs);
+        // if there are subscribers
+        if (has_debug_subs) {
+            // define a string message
+            std_msgs::String msg;
+            // get the debug stream string
+            msg.data = debug_stream.str();
+            // clear the stream after reading
+            debug_stream.str("");
+            // publish the debug
+            debug_pub.publish(msg);
+        } else {
+            // otherwise output to std stream
+            ROS_INFO("%s", debug_stream.str().c_str());
+            // clear the stream after reading
+            debug_stream.str("");
+        }
+    }
+    // get any debug info from the camera manager
+    debug_stream << cam_man->get_debug() << "\n";
 }
