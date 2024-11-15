@@ -80,7 +80,6 @@ void extract_writable_properties(JSONPropertyMap& prop_map, JSONPropertyMap* cam
     for (auto it = prop_map.begin(); it != prop_map.end(); ) {
         const std::string& key = it->first;
         Property& prop = it->second;
-
         // Check if the key exists in cam_props and if it is writable
         if (cam_props->count(key) && (*cam_props)[key].writable) {
             // Move the property to writable_props
@@ -372,10 +371,10 @@ bool camera_connection_manager::connect_selected_camera(void) {
 
 /**
  * @brief take_snap_shot - takes a snap-shot using timed auto-focus.
- * @param time_out : that amount of time in seconds to wait before failing.
+ *
  * @return bool : true if successful and false otherwise.
  */
-bool camera_connection_manager::take_snap_shot(unsigned int time_out) {
+bool camera_connection_manager::take_snap_shot(void) {
     // set the current error check
     error_check = false;
     // set the current error message
@@ -439,23 +438,13 @@ bool camera_connection_manager::take_snap_shot(unsigned int time_out) {
         // set the current error message
         error_msg = *the_camera->get_error_message();
     }
-    // Wait for snapshot on download callback
+    // wait for file download
     {
-        // set a timeout duration
-        const std::chrono::seconds timeout_duration(time_out);
         // lock the snapshot mutex
         std::unique_lock<std::mutex> lock(snap_mutex);
         // Reset snap status
         is_snap_done = false;
         snapshot_filepath = "";
-
-        // Start a one-shot timer that will notify after timeout_duration
-        std::thread timer_thread([&]() {
-            // sllep for timeout
-            std::this_thread::sleep_for(timeout_duration);
-            // Notify the condition variable to end the wait should timeout expires
-            snap_cv.notify_one();
-        });
         // wait for notification from either the on download callback or the timer
         snap_cv.wait(lock, [this] { return is_snap_done; });
         // if the path is empty
@@ -464,11 +453,7 @@ bool camera_connection_manager::take_snap_shot(unsigned int time_out) {
             error_check = true;
             // set the current error message
             error_msg = "Error: Failed to capture snapshot path. ";
-            // message the timeout case
-            if (!is_snap_done) error_msg += "File transfer timed out.";
         }
-        // Ensure timer_thread completes
-        timer_thread.join();
     }
     // shutter up
     if (!the_camera->shutter_up() ) {
@@ -1536,11 +1521,9 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
                     error_msg += "Failed to set property called " + pair.first + "; ";
                 } else {
                     // wait until the property was set
-                    {
-                        std::unique_lock<std::mutex> lock(property_mutex);
-                        is_property_set = false;  // Reset property status
-                        property_cv.wait(lock, [this] { return is_property_set; });
-                    }
+                    std::unique_lock<std::mutex> lock(property_mutex);
+                    is_property_set = false;
+                    property_cv.wait(lock, [this] { return is_property_set; });
                 }
             } else {
                 // set the error state
@@ -1569,7 +1552,8 @@ bool slr_driver::set_properties_simple(JSONPropertyMap & props) {
     error_check = false;
     error_msg = "";
     // for each property to be set
-    for (const auto& pair : props) {
+    for (const auto & pair : props) {
+        cli::tout << "Got here " << pair.first << " " << pair.second.value << "\n";
         // get the property code
         uint32_t code = reverse_code_lookup(enumMap, pair.first, string_to_key);
         // define a device property for setting
@@ -1587,13 +1571,6 @@ bool slr_driver::set_properties_simple(JSONPropertyMap & props) {
             // set the error state
             error_check = true;
             error_msg += "Failed to set property called " + pair.first + "; ";
-        } else {
-            // wait until the property was set
-            {
-                std::unique_lock<std::mutex> lock(property_mutex);
-                is_property_set = false;  // Reset property status
-                property_cv.wait(lock, [this] { return is_property_set; });
-            }
         }
     }
     // return the error state
@@ -1762,6 +1739,7 @@ void slr_driver::OnWarning(CrInt32u warning) {
 }
 
 void slr_driver::OnWarningExt(CrInt32u warning, CrInt32 param1, CrInt32 param2, CrInt32 param3) {
+    /*
     tout_stream << "<Receive>\n";
     printf("warning: 0x%08X\n", warning);
     printf(" param1: 0x%08X\n", param1);
@@ -1784,7 +1762,7 @@ void slr_driver::OnWarningExt(CrInt32u warning, CrInt32 param1, CrInt32 param2, 
     tout_stream << "                      0x00000001: CrWarningExt_OperationResultsParam_OK\n";
     tout_stream << "                      0x00000002: CrWarningExt_OperationResultsParam_NG\n";
     tout_stream << "                      etc.\n";
-
+    */
     // if the warning gives a focus state
     if (warning == SCRSDK::CrWarningExt_AFStatus && param1 > 1) {
         // if the on focus warn callback is not null

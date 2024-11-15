@@ -302,14 +302,24 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
 #ifndef DEBUGGING
         // make sure the live-view via timer callback is stopped
         liveview_timer.stop();
+        // start a timeout timer
+        ros::Timer ss_timeout = this_nh->createTimer(ros::Duration(snapshot_time_out),
+                                                     &camera_server::snapshot_timeout_callback,
+                                                     this, true);
+        //ros::Time start_time = ros::Time::now();
         //if snap shot fails
-        if (!cam_man->take_snap_shot(snapshot_time_out)) {
+        if (!cam_man->take_snap_shot()) {
             // set error message
             camera_snap_result.error = "Error: Camera failed to capture a snap-shot image. ";
             camera_snap_result.error += *cam_man->get_error_message();
             // send the result aborted
             snap_server->setAborted(camera_snap_result);
         } else {
+            debug_stream << "HAVE SNAPSHOT \n";
+            //ros::Duration elapsed_time = ros::Time::now() - start_time;
+            //ROS_INFO("Snapshot took for %.2f seconds.", elapsed_time.toSec());
+            // stop the timeout
+            ss_timeout.stop();
             // make sure the live-view is restarted
             liveview_timer.start();
             // get the filepath
@@ -718,6 +728,15 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
 }
 
 /**
+ * @brief snapshot_timeout_callback - the function that recovers from a failed snapshot
+ * operation.
+ */
+void camera_server::snapshot_timeout_callback(const ros::TimerEvent&) {
+    // trigger the on file download condition
+    cam_man->on_snapshot_callback("");
+}
+
+/**
  * @brief camera_disconnected_callback - the callback executed by the camera SDK if the camera
  * becomes disconnected.
  */
@@ -773,15 +792,16 @@ bool camera_server::set_initial_properties(void) {
     json jsonData;
     // try and convert the loaded properties to JSON
     try {
-        json jsonData = json::parse(properties_initial);
+        jsonData = json::parse(properties_initial);
     } catch (json::parse_error& e) {
         // ROS_INFO("JSON parsing error: %s.", e.what());
         debug_stream << "JSON parsing error: " << e.what() << " \n";
         return false;
     }
     ROS_INFO("%s", properties_initial.c_str());
+    json json_val = jsonData["properties"];
     // set the poperties recursively
-    if (!cam_man->set_camera_properties_recursive_json(jsonData)) {
+    if (!cam_man->set_camera_properties_recursive_json(json_val)) {
         // ROS_INFO("Some errors while setting properties %s.", cam_man->get_error_message()->c_str());
         debug_stream << "Some errors while setting properties " << *cam_man->get_error_message() << " \n";
         ROS_INFO("%s", cam_man->get_camera_properties_json().c_str());

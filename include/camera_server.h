@@ -192,6 +192,12 @@ private:
     void heartbeat_callback(const ros::TimerEvent&);
 
     /**
+     * @brief snapshot_timeout_callback - the function that recovers from a failed snapshot
+     * operation.
+     */
+    void snapshot_timeout_callback(const ros::TimerEvent&);
+
+    /**
      * @brief set_initial_properties - If a set of propertied has been loaded, this method sets
      * those properties in the camera.
      * @return bool : true is completely successful, false if there was at least one error.

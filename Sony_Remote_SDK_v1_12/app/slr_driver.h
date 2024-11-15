@@ -29,10 +29,10 @@ using namespace std::chrono_literals;
 struct Property {
     std::string name;
     bool writable;
-    uint32_t value;
-    uint32_t step;
+    std::uint32_t value;
+    std::uint32_t step;
     std::string value_readable;
-    std::vector<uint32_t> possible_values;
+    std::vector<std::uint32_t> possible_values;
     std::vector<std::string> possible_values_readable;
     SCRSDK::CrDataType data_type;
 
@@ -519,10 +519,10 @@ public:
 
     /**
      * @brief take_snap_shot - takes a snap-shot using timed auto-focus.
-     * @param time_out : that amount of time in seconds to wait before failing.
+     *
      * @return bool : true if successful and false otherwise.
      */
-    bool take_snap_shot(unsigned int time_out);
+    bool take_snap_shot(void);
 
     /**
      * @brief set_connection_state_callbacks - sets the callback functions that respond
