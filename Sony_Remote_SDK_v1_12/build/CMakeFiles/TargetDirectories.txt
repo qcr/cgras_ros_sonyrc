@@ -1,0 +1,7 @@
+/home/projects/catkin_ws/src/cgras_ros_sonyrc/Sony_Remote_SDK_v1_12/build/CMakeFiles/install/strip.dir
+/home/projects/catkin_ws/src/cgras_ros_sonyrc/Sony_Remote_SDK_v1_12/build/CMakeFiles/install/local.dir
+/home/projects/catkin_ws/src/cgras_ros_sonyrc/Sony_Remote_SDK_v1_12/build/CMakeFiles/install.dir
+/home/projects/catkin_ws/src/cgras_ros_sonyrc/Sony_Remote_SDK_v1_12/build/CMakeFiles/list_install_components.dir
+/home/projects/catkin_ws/src/cgras_ros_sonyrc/Sony_Remote_SDK_v1_12/build/CMakeFiles/rebuild_cache.dir
+/home/projects/catkin_ws/src/cgras_ros_sonyrc/Sony_Remote_SDK_v1_12/build/CMakeFiles/edit_cache.dir
+/home/projects/catkin_ws/src/cgras_ros_sonyrc/Sony_Remote_SDK_v1_12/build/CMakeFiles/RemoteCli.dir

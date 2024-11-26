@@ -134,7 +134,7 @@ TEST_F(CameraSettingDependencyTest, AllPropertiesWritableInShutterPriority) {
     Json::Value root2;
     root2["properties"]["focus_mode"]["name"] = "Focus Mode";
     root2["properties"]["focus_mode"]["value_readable"] = "AF_S";
-    root2["properties"]["focus_mode"]["value"] = 2;            // AF-S mode, testing shutter priority dependencies
+    root2["properties"]["focus_mode"]["value"] = 2; // AF-S mode, testing shutter priority dependencies
 
     Json::StreamWriterBuilder writer;
 

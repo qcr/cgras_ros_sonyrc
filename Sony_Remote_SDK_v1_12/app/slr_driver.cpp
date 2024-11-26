@@ -31,20 +31,20 @@ bool test_camera_pid(std::string pid) {
 
 cli::text format_aspect_ratio(uint16_t val) {
     switch(val) {
-        case SCRSDK::CrAspectRatio_3_2: return "3:2";
-        case SCRSDK::CrAspectRatio_16_9: return "16:9";
-        case SCRSDK::CrAspectRatio_4_3: return "4:3";
-        case SCRSDK::CrAspectRatio_1_1: return "1:1";
+    case SCRSDK::CrAspectRatio_3_2: return "3:2";
+    case SCRSDK::CrAspectRatio_16_9: return "16:9";
+    case SCRSDK::CrAspectRatio_4_3: return "4:3";
+    case SCRSDK::CrAspectRatio_1_1: return "1:1";
     }
     return "";
 }
 
 cli::text format_still_image_quality(uint16_t val) {
     switch(val) {
-        case SCRSDK::CrImageQuality_Light: return "Light";
-        case SCRSDK::CrImageQuality_Standard: return "Standard";
-        case SCRSDK::CrImageQuality_Fine: return "Fine";
-        case SCRSDK::CrImageQuality_ExFine: return "Extra Fine";
+    case SCRSDK::CrImageQuality_Light: return "Light";
+    case SCRSDK::CrImageQuality_Standard: return "Standard";
+    case SCRSDK::CrImageQuality_Fine: return "Fine";
+    case SCRSDK::CrImageQuality_ExFine: return "Extra Fine";
     }
     return "";
 }
@@ -68,6 +68,25 @@ cli::text format_exposure_bias_compensation(int16_t val) {
     return ts.str();
 }
 
+cli::text format_iso_auto_min_mode(uint8_t val) {
+    switch(val) {
+    case SCRSDK::CrIsoAutoMinShutterSpeedMode_Preset: return "Preset";
+    case SCRSDK::CrIsoAutoMinShutterSpeedMode_Manual: return "Manual";
+    }
+    return "";
+}
+
+cli::text format_iso_auto_min_preset(uint8_t val) {
+    switch(val) {
+        case SCRSDK::CrIsoAutoMinShutterSpeedPreset_Slower: return "Slower";
+        case SCRSDK::CrIsoAutoMinShutterSpeedPreset_Slow: return "Slow";
+        case SCRSDK::CrIsoAutoMinShutterSpeedPreset_Standard: return "Standard";
+        case SCRSDK::CrIsoAutoMinShutterSpeedPreset_Fast: return "Fast";
+        case SCRSDK::CrIsoAutoMinShutterSpeedPreset_Faster: return "Faster";
+    }
+    return "";
+}
+
 /**
  * @brief extract_writable_properties - extracts the properties in prop_map that are found to
  * be writable in cam_props, and moves them to writable_props.
@@ -82,11 +101,13 @@ void extract_writable_properties(JSONPropertyMap& prop_map, JSONPropertyMap* cam
         Property& prop = it->second;
         // Check if the key exists in cam_props and if it is writable
         if (cam_props->count(key) && (*cam_props)[key].writable) {
-            // Move the property to writable_props
-            writable_props[key] = std::move(prop);
-            // set the data type
-            writable_props[key].data_type = cam_props->at(key).data_type;
-
+            // make sure the values are different
+            if ((*cam_props)[key].value != prop.value) {
+                // Move the property to writable_props
+                writable_props[key] = std::move(prop);
+                // set the data type
+                writable_props[key].data_type = cam_props->at(key).data_type;
+            }
             // Erase the entry from prop_map and update the iterator
             it = prop_map.erase(it); // erase returns the next iterator
         } else {
@@ -186,7 +207,7 @@ camera_connection_manager::camera_connection_manager(void) {
     // the initial live-view image
     live_view_image = new cv::Mat(cv::Mat::zeros(480, 640, CV_8UC3));
     // the initial live view in grayscale
-    live_view_image_gray = new cv::Mat(cv::Mat::zeros(480, 640, CV_8UC1));
+    // live_view_image_gray = new cv::Mat(cv::Mat::zeros(480, 640, CV_8UC1));
 }
 
 // destructor
@@ -194,7 +215,7 @@ camera_connection_manager::~camera_connection_manager(void) {
     // delete the live-view image
     delete live_view_image;
     // deletethe grayscale image
-    delete live_view_image_gray;
+    // delete live_view_image_gray;
 }
 
 /**
@@ -517,18 +538,19 @@ bool camera_connection_manager::update_live_view_image(void) {
         // change the size and type to match
         live_view_image->create(decoded_img.size(), decoded_img.type());
         // change the size
-        live_view_image_gray->create(decoded_img.size(), CV_8UC1);
+        // live_view_image_gray->create(decoded_img.size(), CV_8UC1);
     }
     // copy the image data to the local live-view image
     decoded_img.copyTo(*live_view_image);
     // copy to grayscale
-    cv::cvtColor(decoded_img, *live_view_image_gray, cv::COLOR_BGR2GRAY);
+    // cv::cvtColor(decoded_img, *live_view_image_gray, cv::COLOR_BGR2GRAY);
     // return success
     return true;
 }
 
 // applies Variance of the Laplacian method to compute focus performance
 double camera_connection_manager::measure_focus_performance(void) {
+    /*
     // define the laplacian
     cv::Mat laplacian;
     // Calculate the Laplacian
@@ -540,6 +562,8 @@ double camera_connection_manager::measure_focus_performance(void) {
     double variance = stddev[0] * stddev[0];
     // return the variance focus measure
     return variance;
+    */
+    return 0.0;
 }
 
 // Function to estimate focus acquisition time using ROS
@@ -862,6 +886,28 @@ std::string camera_connection_manager::get_debug(void) {
 }
 
 /**
+ * @brief download_settings_file - downloads a settings file from the camera
+ * @param filepath : The path to where hte file will be downloaded
+ * @param file_name : the file's name
+ * @return bool : true if successful and false otherwise
+ */
+bool camera_connection_manager::download_settings_file(std::string filepath, std::string file_name) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // if the camera cannot download a settings file
+    if (!the_camera->download_settings_file(filepath, file_name)) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return false;
+    }
+    return true;
+}
+
+/**
  * @brief slr_driver - constructs the driver class
  */
 slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camera_info):
@@ -1161,7 +1207,6 @@ bool slr_driver::load_properties_min(void) {
                 // break the case
                 break;
             }
-
             case SCRSDK::CrDeviceProperty_IsoSensitivity: {
                 // create JSON-ify property
                 (*available_settings)[prop_key].name = prop_name;
@@ -1173,6 +1218,48 @@ bool slr_driver::load_properties_min(void) {
                 set_property_entry<uint32_t>(prop_e, prop);
                 // copy over the entry to a JSON-ify property
                 copyPropertyValueEntryToProperty<uint32_t>((*available_settings)[prop_key], prop_e, cli::format_iso_sensitivity);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedMode: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
+                // define a property entry object
+                cli::PropertyValueEntry<uint8_t> prop_e;
+                // set the property entry
+                set_property_entry<uint8_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint8_t>((*available_settings)[prop_key], prop_e, format_iso_auto_min_mode);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedManual: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
+                // define a property entry object
+                cli::PropertyValueEntry<uint64_t> prop_e;
+                // set the property entry
+                set_property_entry<uint64_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint64_t>((*available_settings)[prop_key], prop_e, cli::format_extended_shutter_speed);
+                // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedPreset : {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
+                // define a property entry object
+                cli::PropertyValueEntry<uint8_t> prop_e;
+                // set the property entry
+                set_property_entry<uint8_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint8_t>((*available_settings)[prop_key], prop_e, format_iso_auto_min_preset);
                 // break the case
                 break;
             }
@@ -1519,11 +1606,6 @@ bool slr_driver::set_properties(JSONPropertyMap & props) {
                     // set the error state
                     error_check = true;
                     error_msg += "Failed to set property called " + pair.first + "; ";
-                } else {
-                    // wait until the property was set
-                    std::unique_lock<std::mutex> lock(property_mutex);
-                    is_property_set = false;
-                    property_cv.wait(lock, [this] { return is_property_set; });
                 }
             } else {
                 // set the error state
@@ -1553,7 +1635,7 @@ bool slr_driver::set_properties_simple(JSONPropertyMap & props) {
     error_msg = "";
     // for each property to be set
     for (const auto & pair : props) {
-        cli::tout << "Got here " << pair.first << " " << pair.second.value << "\n";
+        // cli::tout << "Got here " << pair.first << " " << pair.second.value << "\n";
         // get the property code
         uint32_t code = reverse_code_lookup(enumMap, pair.first, string_to_key);
         // define a device property for setting
@@ -1578,10 +1660,10 @@ bool slr_driver::set_properties_simple(JSONPropertyMap & props) {
 }
 
 /**
-     * @brief get_debug - returns the console debug messages and flushes the
-     * debug stream.
-     * @return std::string : consol messages for debug
-     */
+ * @brief get_debug - returns the console debug messages and flushes the
+ * debug stream.
+ * @return std::string : consol messages for debug
+ */
 std::string slr_driver::get_debug(void) {
     // set the string
     std::string retStr = tout_stream.str();
@@ -1589,6 +1671,31 @@ std::string slr_driver::get_debug(void) {
     tout_stream.str("");
     // return the string
     return retStr;
+}
+
+/**
+ * @brief download_settings_file - downloads a settings file from the camera
+ * @param filepath : The path to where hte file will be downloaded
+ * @param file_name : the file's name
+ * @return bool : true if successful and false otherwise
+ */
+bool slr_driver::download_settings_file(std::string filepath, std::string file_name) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // attempt to download the settings file
+    auto err = SCRSDK::DownloadSettingFile(m_device_handle, SCRSDK::CrDownloadSettingFileType::CrDownloadSettingFileType_Setup,
+                                           (CrChar*)filepath.c_str(), (CrChar*)file_name.c_str());
+    // handle the error case
+    if (CR_FAILED(err)) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = "Download Camera-Setting file FAILED\n";
+        return false;
+    }
+    return true;
 }
 
 void slr_driver::OnConnected(SCRSDK::DeviceConnectionVersioin version) {
@@ -1774,16 +1881,46 @@ void slr_driver::OnWarningExt(CrInt32u warning, CrInt32 param1, CrInt32 param2, 
 }
 
 /**
+     * @brief CameraDevice::OnError  - overloaded from cli::CameraDevice - callback whenever there is an
+     * eror being raised from the camera.
+     * @param error
+     */
+void slr_driver::OnError(CrInt32u error) {
+    cli::text id(this->get_id());
+    cli::text msg = cli::get_message_desc(error);
+    if (!msg.empty()) {
+        // output is 2 line
+        cli::tout << std::endl << msg.data() << std::endl;
+        cli::tout << m_info->GetModel() << " (" << id.data() << ")" << std::endl;
+        if (SCRSDK::CrError_Connect_TimeOut == error) {
+            // append 1 line
+            cli::tout << "Please input '0' after Connect camera" << std::endl;
+            return;
+        }
+        if (SCRSDK::CrError_Connect_Disconnected == error)
+        {
+            return;
+        }
+        if (SCRSDK::CrError_Connect_SSH_ServerConnectFailed == error
+            || SCRSDK::CrError_Connect_SSH_InvalidParameter == error
+            || SCRSDK::CrError_Connect_SSH_ServerAuthenticationFailed == error
+            || SCRSDK::CrError_Connect_SSH_UserAuthenticationFailed == error
+            || SCRSDK::CrError_Connect_SSH_PortForwardFailed == error
+            || SCRSDK::CrError_Connect_SSH_GetFingerprintFailed == error)
+        {
+            m_fingerprint.clear();
+            m_userPassword.clear();
+        }
+        cli::tout << "Please input '0' to return to the TOP-MENU\n";
+    }
+}
+
+
+/**
  * @brief OnPropertyChanged - overloaded from cli::CameraDevice - the callback that notifies the
  * a property was changed
  */
 void slr_driver::OnPropertyChanged() {
-    // lock the property mutex
-    std::lock_guard<std::mutex> lock(property_mutex);
-    // set the property set state
-    is_property_set = true;
-    // notify the property set
-    property_cv.notify_one();
 }
 
 /**

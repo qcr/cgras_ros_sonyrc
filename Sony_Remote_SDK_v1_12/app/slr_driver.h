@@ -29,10 +29,10 @@ using namespace std::chrono_literals;
 struct Property {
     std::string name;
     bool writable;
-    std::uint32_t value;
-    std::uint32_t step;
+    std::uint64_t value;
+    std::uint64_t step;
     std::string value_readable;
-    std::vector<std::uint32_t> possible_values;
+    std::vector<std::uint64_t> possible_values;
     std::vector<std::string> possible_values_readable;
     SCRSDK::CrDataType data_type;
 
@@ -80,10 +80,10 @@ void set_property_entry(cli::PropertyValueEntry<T> & entry, SCRSDK::CrDeviceProp
 template <typename T>
 void copyPropertyValueEntryToProperty(Property& prop, const cli::PropertyValueEntry<T>& entry, cli::text (*callback)(T)) {
     prop.writable = entry.writable;
-    prop.value = static_cast<std::uint32_t>(entry.current);
+    prop.value = static_cast<std::uint64_t>(entry.current);
     prop.value_readable = (std::string)callback(entry.current);
     for (const auto& value : entry.possible) {
-        prop.possible_values.push_back(static_cast<std::uint32_t>(value));
+        prop.possible_values.push_back(static_cast<std::uint64_t>(value));
         prop.possible_values_readable.push_back((std::string)callback(value));
     }
 }
@@ -311,6 +311,17 @@ public:
      */
     std::string get_debug(void);
 
+    //DownloadSettingFile(/*in*/ CrDeviceHandle deviceHandle, /*in*/CrDownloadSettingFileType type, CrChar* filePath = 0, CrChar* fileName = 0, const char* password = 0);
+
+    /**
+     * @brief download_settings_file - downloads a settings file from the camera
+     * @param filepath : The path to where hte file will be downloaded
+     * @param file_name : the file's name
+     * @return bool : true if successful and false otherwise
+     */
+    bool download_settings_file(std::string filepath, std::string file_name);
+
+
     /**
      * @brief OnConnected - overloaded from cli::CameraDevice - callback when this->connect(...)
      * is called.
@@ -344,6 +355,13 @@ public:
      * @param param3 : see SDK doc
      */
     void OnWarningExt(CrInt32u warning, CrInt32 param1, CrInt32 param2, CrInt32 param3);
+
+    /**
+     * @brief OnError  - overloaded from cli::CameraDevice - callback whenever there is an
+     * eror being raised from the camera.
+     * @param error
+     */
+    void OnError(CrInt32u error);
 
     /**
      * @brief OnCompleteDownload - overloaded from cli::CameraDevice - the callback that notifies the
@@ -398,12 +416,6 @@ private:
     bool can_undo_properties;
     // the property enum to name map
     std::map<uint32_t, std::string> enumMap;
-    // the conditional variable for when a property changes
-    std::condition_variable property_cv;
-    // the property mutex
-    std::mutex property_mutex;
-    // the property set state
-    bool is_property_set = false;
     // make the property code map
     void make_property_code_mapping(void);
 };
@@ -610,6 +622,14 @@ public:
      */
     std::string get_debug(void);
 
+    /**
+     * @brief download_settings_file - downloads a settings file from the camera
+     * @param filepath : The path to where hte file will be downloaded
+     * @param file_name : the file's name
+     * @return bool : true if successful and false otherwise
+     */
+    bool download_settings_file(std::string filepath, std::string file_name);
+
 
 private:
     // the SDK initialisation variable
@@ -629,7 +649,7 @@ private:
     // the live-view image
     cv::Mat * live_view_image;
     // the live-view image in grayscale
-    cv::Mat * live_view_image_gray;
+    // cv::Mat * live_view_image_gray;
     // the focus acquisition difference threshold for AF prediction
     double focus_acquisition_threshold;
     // the number of samples for focus acquisition

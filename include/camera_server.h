@@ -130,6 +130,8 @@ private:
     camera_connection_manager * cam_man;
     // the RAM Drive path for snap-shots
     std::string ram_path;
+    // the settings path
+    std::string settings_path;
     // the properties settings
     std::string properties_initial;
     // the already initialised varaible

@@ -17,6 +17,29 @@ void stripTrailingNewlinesExceptOne(std::stringstream& ds) {
     ds.str(content);
 }
 
+void deleteFilesInDirectory(const std::string& directoryPath) {
+    try {
+        // Check if the directory exists
+        if (!fs::exists(directoryPath)) {
+            ROS_WARN_STREAM("Directory does not exist: " << directoryPath);
+            return;
+        }
+
+        // Iterate through the directory and remove files
+        for (const auto& entry : fs::directory_iterator(directoryPath)) {
+            if (fs::is_regular_file(entry.path())) {
+                fs::remove(entry.path());
+            }
+        }
+
+        ROS_INFO_STREAM("All files in directory " << directoryPath << " have been deleted.");
+    } catch (const std::filesystem::filesystem_error& e) {
+        ROS_ERROR_STREAM("Filesystem error: " << e.what());
+    } catch (const std::exception& e) {
+        ROS_ERROR_STREAM("Exception: " << e.what());
+    }
+}
+
 /**
  * @brief camera_server - The camera service contructor
  * @param nh : the ROS node handle
@@ -121,6 +144,8 @@ camera_server::camera_server(ros::NodeHandle * nh) {
             debug_stream << "Error: The (camera_properties_json) path "<< properties_initial_path << " does not exist.\n";
             properties_initial_path = "";
         } else {
+            // set the settings path
+            settings_path = std::filesystem::path(properties_initial_path).parent_path().string();
             // Open the properties JSON file
             std::ifstream file(properties_initial_path);
             // if the file can be opened
@@ -362,6 +387,8 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             };
             // set the meta data
             camera_snap_result.metadata = metadata.dump();
+            // delete the image from ram drive
+            deleteFilesInDirectory(ram_path);
             // if there was a preempt request
             if (snap_server->isPreemptRequested()) {
                 // send the preempt result
@@ -554,7 +581,7 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
             settings_server->setSucceeded(camera_setting_result);
 #else
             // attempt to set properties
-            if (cam_man->set_camera_properties_json(json_val)) {
+            if (cam_man->set_camera_properties_recursive_json(json_val)) {
                 if (cam_man->was_there_an_error()) {
                     // ROS_INFO("Camera Setting: Success but with some errors: %s", camera_setting_result.error.c_str());
                     debug_stream << "Camera Setting: Success but with some errors: " << camera_setting_result.error << " \n";
@@ -798,7 +825,7 @@ bool camera_server::set_initial_properties(void) {
         debug_stream << "JSON parsing error: " << e.what() << " \n";
         return false;
     }
-    ROS_INFO("%s", properties_initial.c_str());
+    //ROS_INFO("%s", properties_initial.c_str());
     json json_val = jsonData["properties"];
     // set the poperties recursively
     if (!cam_man->set_camera_properties_recursive_json(json_val)) {
