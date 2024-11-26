@@ -1,5 +1,6 @@
 *.zip
 *.pdf
+*.autosave
 .qtcreator
-./Sony_Remote_SDK_v1_12/build
-./Sony_Remote_SDK_v1_12/external
+Sony_Remote_SDK_v1_12/build/
+Sony_Remote_SDK_v1_12/external/
