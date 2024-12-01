@@ -130,7 +130,7 @@ json propertyToJson(const Property & property) {
 
 bool PropertyFromJson(Property & property, const json & j) {
     // keys to check
-    std::vector<std::string> keys_to_check = {"name", "value", "value_readable"};
+    std::vector<std::string> keys_to_check = {"value"};
     // check the keys
     for (const auto & key : keys_to_check) {
         if (!j.contains(key)) {
@@ -138,9 +138,9 @@ bool PropertyFromJson(Property & property, const json & j) {
         }
     }
     // set the property
-    property.name = j["name"];
+    //property.name = j["name"];
     property.value = j["value"];
-    property.value_readable = j["value_readable"];
+    //property.value_readable = j["value_readable"];
     return true;
 }
 

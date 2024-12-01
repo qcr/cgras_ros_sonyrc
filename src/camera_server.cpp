@@ -387,7 +387,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             };
             // set the meta data
             camera_snap_result.metadata = metadata.dump();
-            // delete the image from ram drive
+            // delete any files in the ram drive
             deleteFilesInDirectory(ram_path);
             // if there was a preempt request
             if (snap_server->isPreemptRequested()) {

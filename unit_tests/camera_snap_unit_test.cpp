@@ -49,6 +49,18 @@ TEST_F(SnapActionTest, CaptureCommandTest) {
     EXPECT_FALSE(result->image.data.empty()) << "Result image is empty.";
     EXPECT_EQ(result->metadata, "{\"grid_x\":0,\"grid_y\":0,\"success\":true,\"tank_id\":0,\"tile_x\":0,\"tile_y\":0}") << "Unexpected metadata in the result.";
     EXPECT_TRUE(result->error.empty()) << "Unexpected error message in the result.";
+
+    // Compute image size in bytes
+    size_t bytes_per_pixel = result->image.step / result->image.width; // Step divided by width gives bytes per pixel
+    size_t image_size_bytes = result->image.height * result->image.width * bytes_per_pixel;
+
+    // Log and check the image size
+    GTEST_LOG_(INFO) << "Image size: " << image_size_bytes << " bytes ("
+                     << result->image.height << "x" << result->image.width
+                     << ", " << bytes_per_pixel << " bytes per pixel).";
+
+    // Optional: Add an assertion for expected image size range if known
+    ASSERT_GT(image_size_bytes, 0) << "Image size should be greater than 0.";
 }
 
 TEST_F(SnapActionTest, SequentialCaptureCommandsTest) {
@@ -59,6 +71,7 @@ TEST_F(SnapActionTest, SequentialCaptureCommandsTest) {
     goal.tile_y = 0;
     goal.grid_x = 0;
     goal.grid_y = 0;
+    ros::Time start_time = ros::Time::now();
 
     for (int i = 0; i < 100; ++i) {
         ROS_INFO("Sending capture command %d...", i + 1);
@@ -75,6 +88,8 @@ TEST_F(SnapActionTest, SequentialCaptureCommandsTest) {
         EXPECT_FALSE(result->image.data.empty()) << "Result image for action " << i + 1 << " is empty.";
         EXPECT_TRUE(result->error.empty()) << "Unexpected error message in action " << i + 1 << ".";
     }
+    ros::Duration time_taken = ros::Time::now() - start_time;
+    GTEST_LOG_(INFO)  << "Completed in " << time_taken.toSec() << " seconds.";
 }
 
 TEST_F(SnapActionTest, ContinuousCaptureCommandsTest) {
@@ -113,7 +128,7 @@ TEST_F(SnapActionTest, ContinuousCaptureCommandsTest) {
         capture_count++;
     }
 
-    ROS_INFO("Completed %d capture commands in %f seconds.", capture_count, test_duration.toSec());
+    GTEST_LOG_(INFO) << "Completed " << capture_count << " capture commands in " << test_duration.toSec() << " seconds.";
 }
 
 int main(int argc, char** argv) {

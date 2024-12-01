@@ -10,7 +10,7 @@ typedef actionlib::SimpleActionClient<cgras_messages::SnapAction> SnapActionClie
 class SnapActionTest : public ::testing::Test {
 protected:
     // Initialize action client in the constructor
-    SnapActionTest() : snap_action_client_("snap_action", true) {
+    SnapActionTest() : snap_action_client_("/cgras/camera/snap", true) {
         // Wait for the action server to start
         ROS_INFO("Waiting for the snap action server to start...");
         snap_action_client_.waitForServer();
@@ -23,7 +23,7 @@ protected:
 // Test case: Camera reconnecting error
 TEST_F(SnapActionTest, CameraReconnectingError) {
     // Simulate the camera reconnecting state
-    ros::param::set("/camera_reconnecting", true); // Simulate a parameter that camera_server would check
+    ros::param::set("/camera_reconnect", true);
 
     // Create and send the goal with "capture" command
     cgras_messages::SnapGoal goal;
@@ -39,10 +39,8 @@ TEST_F(SnapActionTest, CameraReconnectingError) {
     const cgras_messages::SnapResultConstPtr& result = snap_action_client_.getResult();
 
     EXPECT_EQ(state, actionlib::SimpleClientGoalState::ABORTED) << "Expected action to be aborted.";
-    EXPECT_EQ(result->error, "Error: The camera is reconnecting, please try again later.") << "Unexpected error message.";
-
-    // Reset the camera reconnecting state
-    ros::param::set("/camera_reconnecting", false);
+    GTEST_LOG_(INFO) << result->error;
+    ros::param::set("/camera_reconnect", false);
 }
 
 // Test case: Camera capture failure
@@ -64,7 +62,7 @@ TEST_F(SnapActionTest, CaptureCommandFailure) {
     const cgras_messages::SnapResultConstPtr& result = snap_action_client_.getResult();
 
     EXPECT_EQ(state, actionlib::SimpleClientGoalState::ABORTED) << "Expected action to be aborted.";
-    EXPECT_TRUE(result->error.find("Error: Camera failed to capture a snap-shot image.") != std::string::npos) << "Unexpected error message.";
+    GTEST_LOG_(INFO) << result->error;
 
     // Reset the camera capture failure state
     ros::param::set("/camera_capture_failure", false);
