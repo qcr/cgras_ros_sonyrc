@@ -501,7 +501,7 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
             // get the value
             std::string json_val = config_list["properties"].dump();
             // if getting all properties
-            if (json_val == "all") {
+            if (json_val == "\"all\"") {
 #ifdef DEBUGGING
                 camera_setting_result.config = "properties:{}";
                 // Open the JSON file
