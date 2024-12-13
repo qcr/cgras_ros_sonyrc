@@ -76,6 +76,15 @@ cli::text format_iso_auto_min_mode(uint8_t val) {
     return "";
 }
 
+cli::text format_overheating_state(int8_t val) {
+    switch(val) {
+    case SCRSDK::CrDeviceOverheatingState_NotOverheating: return "NO Overheating";
+    case SCRSDK::CrDeviceOverheatingState_PreOverheating: return "Pre-overheat WARNING";
+    case SCRSDK::CrDeviceOverheatingState_Overheating: return "OVERHEATED!";
+    }
+    return "";
+}
+
 cli::text format_iso_auto_min_preset(uint8_t val) {
     switch(val) {
         case SCRSDK::CrIsoAutoMinShutterSpeedPreset_Slower: return "Slower";
@@ -216,6 +225,24 @@ camera_connection_manager::~camera_connection_manager(void) {
     delete live_view_image;
     // deletethe grayscale image
     // delete live_view_image_gray;
+}
+
+/**
+ * @brief get_camera_model - If the device exists, gets the camera model string
+ * @return std::string : The camera model string
+ */
+std::string camera_connection_manager::get_camera_model(void) {
+    if (the_camera == nullptr) return "";
+    return the_camera->camera_model;
+}
+
+/**
+ * @brief get_camera_id - If the device exists, gets the camera id string
+ * @return std::string : The camera id string
+ */
+std::string camera_connection_manager::get_camera_id(void) {
+    if (the_camera == nullptr) return "";
+    return the_camera->camera_id;
 }
 
 /**
@@ -436,7 +463,8 @@ bool camera_connection_manager::take_snap_shot(void) {
         std::unique_lock<std::mutex> lock(focus_mutex);
         is_focus_warn = false;  // Reset focus status
         focus_cv.wait(lock, [this] { return is_focus_warn; });
-        if (in_focus_warn_val != 2) {
+        if (in_focus_warn_val != SCRSDK::CrWarningExt_AFStatusParam_Focused_AF_S &&
+            in_focus_warn_val != SCRSDK::CrWarningExt_AFStatusParam_Focused_AF_C) {
             // set the current error check
             error_check = true;
             // set the current error message
@@ -916,6 +944,8 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     error_check = false;
     // set the current error message
     error_msg = "";
+    camera_model = "";
+    camera_id = "";
     // set the default file path
     cli::text path = fs::current_path().native();
     save_path = path.data();
@@ -1203,7 +1233,7 @@ bool slr_driver::load_properties_min(void) {
                 set_property_entry<int8_t>(prop_e, prop);
                 // copy over the entry to a JSON-ify property
                 copyPropertyValueEntryToProperty<int8_t>((*available_settings)[prop_key], prop_e, format_generic<int8_t>);
-                (*available_settings)[prop_key].step = (uint32_t)(*available_settings)[prop_key].possible_values.back();
+                (*available_settings)[prop_key].step = (uint64_t)(*available_settings)[prop_key].possible_values.back();
                 // break the case
                 break;
             }
@@ -1330,7 +1360,7 @@ bool slr_driver::load_properties_min(void) {
                 set_property_entry<uint16_t>(prop_e, prop);
                 // copy over the entry to a JSON-ify property
                 copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_generic<uint16_t>);
-                (*available_settings)[prop_key].step = (uint32_t)(*available_settings)[prop_key].possible_values.back();
+                (*available_settings)[prop_key].step = (uint64_t)(*available_settings)[prop_key].possible_values.back();
                 // break the case
                 break;
             }
@@ -1374,6 +1404,33 @@ bool slr_driver::load_properties_min(void) {
                 // copy over the entry to a JSON-ify property
                 copyPropertyValueEntryToProperty<int16_t>((*available_settings)[prop_key], prop_e, format_exposure_bias_compensation);
                 // break the case
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_DeviceOverheatingState: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
+                // define a property entry object
+                cli::PropertyValueEntry<int8_t> prop_e;
+                // set the property entry
+                set_property_entry<int8_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<int8_t>((*available_settings)[prop_key], prop_e, format_overheating_state);
+                break;
+            }
+            case SCRSDK::CrDeviceProperty_FocusPositionCurrentValue: {
+                // create JSON-ify property
+                (*available_settings)[prop_key].name = prop_name;
+                // set the property type
+                (*available_settings)[prop_key].data_type = prop.GetValueType();
+                // define a property entry object
+                cli::PropertyValueEntry<uint16_t> prop_e;
+                // set the property entry
+                set_property_entry<uint16_t>(prop_e, prop);
+                // copy over the entry to a JSON-ify property
+                copyPropertyValueEntryToProperty<uint16_t>((*available_settings)[prop_key], prop_e, format_generic<uint16_t>);
+                (*available_settings)[prop_key].step = (uint64_t)(*available_settings)[prop_key].possible_values.back();
                 break;
             }
             default:
@@ -1705,7 +1762,9 @@ void slr_driver::OnConnected(SCRSDK::DeviceConnectionVersioin version) {
     // reset the did disconnect variable
     did_disconnect = false;
     cli::text id(this->get_id());
-    tout_stream << "Connected to " << m_info->GetModel() << " (" << id.data() << ")\n";
+    camera_model = m_info->GetModel();
+    camera_id = id.data();
+    tout_stream << "Connected to " << camera_model << " (" << camera_id << ")\n";
 }
 
 /**
@@ -1921,6 +1980,7 @@ void slr_driver::OnError(CrInt32u error) {
  * a property was changed
  */
 void slr_driver::OnPropertyChanged() {
+
 }
 
 /**

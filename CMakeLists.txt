@@ -178,6 +178,8 @@ add_executable(${cgras_ros_sonyrc_node}
     ${cli_srcs}
     ${crsdk_hdrs}
     src/camera_server.cpp
+    src/mcu.cpp
+    src/camera_power_manager.cpp
 )
 
 ## Rename C++ executable without prefix

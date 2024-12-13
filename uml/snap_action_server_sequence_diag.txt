@@ -9,18 +9,23 @@ Foo2 <<->> Foo3 : test_auto_focus()
 alt test_auto_focus() = false
   Foo1 <<- Foo2 : Fail return Error
   Foo <<- Foo1 : Send abort(Error)
-else test_auto_focus() = true
+else else
     Foo2 ->> Foo3 : shutter_half_press_down()
-    loop "estimate_focus_acquisition_time()"\nConditions:\n diff(measure_focus_performance()) < threshold \n or N times
-      Foo2 <<->> Foo3: update_live_view_image()
+    note left of Foo3
+      Wait for CrWarningExt_AFStatusParam via callback
+    end note
+    alt CrWarningExt_AFStatusParam = CrWarningExt_AFStatusParam_Focused_AF_S ||\n CrWarningExt_AFStatusParam = CrWarningExt_AFStatusParam_Focused_AF_C
+        Foo2 ->> Foo3 : shutter_down()
+        Foo2 ->> Foo2 : sleep(exposure_time)
+        Foo2 ->> Foo3 : shutter_up()
+        Foo2 ->> Foo2 : sleep(1s)
+        Foo2 ->> Foo3 : shutter_half_press_up()
+        Foo2 <<- Foo3 : OnCompleteDownload() : callback
+        Foo1 <<- Foo2 : camera_snap_shot_file_callback()
+        Foo <<- Foo1 : Send result(Image, Metadata)
+    else else
+        Foo1 <<- Foo2 : Fail return Error
+        Foo <<- Foo1 : Send abort(Error)
     end
-    Foo2 ->> Foo3 : shutter_down()
-    Foo2 ->> Foo2 : sleep(exposure_time)
-    Foo2 ->> Foo3 : shutter_up()
-    Foo2 ->> Foo2 : sleep(1s)
-    Foo2 ->> Foo3 : shutter_half_press_up()
-    Foo2 <<- Foo3 : OnCompleteDownload() : callback
-    Foo1 <<- Foo2 : camera_snap_shot_file_callback()
-    Foo <<- Foo1 : Send result(Image, Metadata)
 end
 @enduml

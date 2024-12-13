@@ -385,6 +385,10 @@ public:
      */
     void OnPropertyChangedCodes(CrInt32u num, CrInt32u* codes);
 
+    // camera info to expose
+    std::string camera_model;
+    std::string camera_id;
+
 private:
     // the error check
     bool error_check;
@@ -440,6 +444,18 @@ public:
 
     // destructor
     virtual ~camera_connection_manager(void);
+
+    /**
+     * @brief get_camera_model - If the device exists, gets the camera model string
+     * @return std::string : The camera model string
+     */
+    std::string get_camera_model(void);
+
+    /**
+     * @brief get_camera_id - If the device exists, gets the camera id string
+     * @return std::string : The camera id string
+     */
+    std::string get_camera_id(void);
 
     /**
      * @brief was_there_an_error - returns the error state of the most recent method call.

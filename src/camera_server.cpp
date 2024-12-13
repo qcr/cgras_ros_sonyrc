@@ -24,19 +24,16 @@ void deleteFilesInDirectory(const std::string& directoryPath) {
             ROS_WARN_STREAM("Directory does not exist: " << directoryPath);
             return;
         }
-
-        // Iterate through the directory and remove files
-        for (const auto& entry : fs::directory_iterator(directoryPath)) {
-            if (fs::is_regular_file(entry.path())) {
-                fs::remove(entry.path());
-            }
-        }
-
-        ROS_INFO_STREAM("All files in directory " << directoryPath << " have been deleted.");
     } catch (const std::filesystem::filesystem_error& e) {
         ROS_ERROR_STREAM("Filesystem error: " << e.what());
     } catch (const std::exception& e) {
         ROS_ERROR_STREAM("Exception: " << e.what());
+    }
+
+    std::string command = "rm -f " + directoryPath + "/*";
+    int result = std::system(command.c_str());
+    if (result != 0) {
+        ROS_ERROR_STREAM("Failed to clear directory contents: " << directoryPath);
     }
 }
 
@@ -326,7 +323,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
         curr_goal = goal;
 #ifndef DEBUGGING
         // make sure the live-view via timer callback is stopped
-        liveview_timer.stop();
+        // liveview_timer.stop();
         // start a timeout timer
         ros::Timer ss_timeout = this_nh->createTimer(ros::Duration(snapshot_time_out),
                                                      &camera_server::snapshot_timeout_callback,
@@ -346,7 +343,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             // stop the timeout
             ss_timeout.stop();
             // make sure the live-view is restarted
-            liveview_timer.start();
+            // liveview_timer.start();
             // get the filepath
             std::string snap_filepath = cam_man->get_snapshot_filepath();
             // load the image
@@ -378,6 +375,8 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             int32_t tank_id = goal->tank_id;
             // define the return meta data
             json metadata = {
+                {"camera_model", cam_man->get_camera_model()},
+                {"camera_id", cam_man->get_camera_id()},
                 {"success", true},
                 {"tank_id", tank_id},
                 {"tile_x", tile_x},
