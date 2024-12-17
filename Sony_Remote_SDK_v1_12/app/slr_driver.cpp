@@ -96,6 +96,51 @@ cli::text format_iso_auto_min_preset(uint8_t val) {
     return "";
 }
 
+CrInt32u create_select_property_code_list(CrInt32u ** codes) {
+    // the number of codes
+    CrInt32u n_codes = 19;
+    // create the codes
+    (*codes) = new CrInt32u[n_codes];
+    (*codes)[0] = SCRSDK::CrDeviceProperty_FNumber;
+    (*codes)[1] = SCRSDK::CrDeviceProperty_ShutterSpeed;
+    (*codes)[2] = SCRSDK::CrDeviceProperty_ExtendedShutterSpeed;
+    (*codes)[3] = SCRSDK::CrDeviceProperty_WhiteBalance;
+    (*codes)[4] = SCRSDK::CrDeviceProperty_WhiteBalanceTint;
+    (*codes)[5] = SCRSDK::CrDeviceProperty_IsoSensitivity;
+    (*codes)[6] = SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedMode;
+    (*codes)[7] = SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedManual;
+    (*codes)[8] = SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedPreset;
+    (*codes)[9] = SCRSDK::CrDeviceProperty_ExposureProgramMode;
+    (*codes)[10] = SCRSDK::CrDeviceProperty_FocusMode;
+    (*codes)[11] = SCRSDK::CrDeviceProperty_FocusArea;
+    (*codes)[12] = SCRSDK::CrDeviceProperty_AspectRatio;
+    (*codes)[13] = SCRSDK::CrDeviceProperty_Colortemp;
+    (*codes)[14] = SCRSDK::CrDeviceProperty_StillImageQuality;
+    (*codes)[15] = SCRSDK::CrDeviceProperty_ImageSize;
+    (*codes)[16] = SCRSDK::CrDeviceProperty_ExposureBiasCompensation;
+    (*codes)[17] = SCRSDK::CrDeviceProperty_DeviceOverheatingState;
+    (*codes)[18] = SCRSDK::CrDeviceProperty_FocusPositionCurrentValue;
+    return n_codes;
+}
+
+CrInt32u create_snap_property_code_list(CrInt32u ** codes) {
+    // the number of codes
+    CrInt32u n_codes = 10;
+    // create the codes
+    (*codes) = new CrInt32u[n_codes];
+    (*codes)[0] = SCRSDK::CrDeviceProperty_FNumber;
+    (*codes)[1] = SCRSDK::CrDeviceProperty_ShutterSpeed;
+    (*codes)[2] = SCRSDK::CrDeviceProperty_WhiteBalance;
+    (*codes)[3] = SCRSDK::CrDeviceProperty_IsoSensitivity;
+    (*codes)[4] = SCRSDK::CrDeviceProperty_ExposureProgramMode;
+    (*codes)[5] = SCRSDK::CrDeviceProperty_Colortemp;
+    (*codes)[6] = SCRSDK::CrDeviceProperty_StillImageQuality;
+    (*codes)[7] = SCRSDK::CrDeviceProperty_ExposureBiasCompensation;
+    (*codes)[8] = SCRSDK::CrDeviceProperty_DeviceOverheatingState;
+    (*codes)[9] = SCRSDK::CrDeviceProperty_FocusPositionCurrentValue;
+    return n_codes;
+}
+
 /**
  * @brief extract_writable_properties - extracts the properties in prop_map that are found to
  * be writable in cam_props, and moves them to writable_props.
@@ -368,7 +413,7 @@ bool camera_connection_manager::get_first_camera(void) {
         auto * cam_inf = camera_list->GetCameraObjectInfo(i);
         // get the camera type
         cli::text cam_type(cam_inf->GetConnectionTypeName());
-        // if the camera is USB
+        // if the camera is USBselected_codes
         if (TEXT("USB") == cam_type) {
             // create the camera
             the_camera.reset(new slr_driver(i+1, cam_inf));
@@ -427,24 +472,22 @@ bool camera_connection_manager::take_snap_shot(void) {
     error_check = false;
     // set the current error message
     error_msg = "";
-    // load properties
-    if (!the_camera->load_properties_min()) {
+    // test if AF mode is set
+    int af_mode = the_camera->get_focus_mode();
+    // if there was an error
+    if (af_mode == -1) {
         // set the current error check
         error_check = true;
         // set the current error message
-        error_msg = "Error: Could not access the camera properties to determine AF mode.";
+        error_msg = *the_camera->get_error_message();
         return false;
     }
-    // get the available properties
-    JSONPropertyMap * props = the_camera->get_properties_json_object();
-    // test if AF mode is set
-    uint32_t af_mode = (*props)["focus_mode"].value;
     // if the AF mode is not AF
     if (af_mode > 4 || af_mode < 2) {
         // set the current error check
         error_check = true;
         // set the current error message
-        error_msg = "Error: Camera is not in an AF mode but in (" + (*props)["focus_mode"].value_readable + ") mode.";
+        error_msg = "Error: Camera is not in an AF mode but in (" + std::to_string(af_mode) + ") mode.";
         return false;
     }
     // set shutter to half button down
@@ -735,6 +778,36 @@ std::string camera_connection_manager::get_camera_properties_json(const json & p
 }
 
 /**
+ * @brief get_camera_snap_properties_json - gets the camera properties as a JSON string
+ * dump for snap metadata.
+ * @return std::string - the properties JSON string dump
+ */
+std::string camera_connection_manager::get_camera_snap_properties_json(void) {
+    // set the current error check
+    error_check = false;
+    // set the current error message
+    error_msg = "";
+    // get the property map
+    JSONPropertyMap * props = the_camera->get_snap_properties_as_json();
+    // if there was an error
+    if (the_camera->was_there_an_error()) {
+        // set the current error check
+        error_check = true;
+        // set the current error message
+        error_msg = *the_camera->get_error_message();
+        return "";
+    }
+    // define a json object
+    json j_ob;
+    // Populate the JSON object with the properties
+    for (const auto& [title, property] : (*props)) {
+        j_ob["properties"][title] = propertyToJson(property);
+    }
+    // return the JSON string
+    return j_ob.dump();
+}
+
+/**
  * @brief set_camera_properties_json - given a JSON string of properties, sets the
  * camera properties
  * @param props : JSON string of properties
@@ -965,14 +1038,21 @@ slr_driver::slr_driver(std::int32_t no, SCRSDK::ICrCameraObjectInfo const* camer
     on_file_download = nullptr;
     // on focus warn callback
     on_focus_warn = nullptr;
+    selected_codes = nullptr;
     // initialise the available settings json
     available_settings = new JSONPropertyMap();
     // initialise the available settings json
     prev_available_settings = new JSONPropertyMap();
+    // initialise the settings json for snap metadata
+    snap_settings_meta = new JSONPropertyMap();
     // can't undo any properties yet
     can_undo_properties = false;
     // get the property code to name mapping
     make_property_code_mapping();
+    // create the selected code list
+    num_codes = create_select_property_code_list(&selected_codes);
+    // the number of selected snap codes
+    num_snap_codes = create_snap_property_code_list(&selected_snap_codes);
 }
 
 // destructor
@@ -981,12 +1061,17 @@ slr_driver::~slr_driver(void) {
     delete available_settings;
     // delete the json property converter
     delete prev_available_settings;
+    // delete the settings for snap
+    delete snap_settings_meta;
     // delete the liveview data block
     delete liveview_data_block;
     // if the liveview buffer is not null
     if (liveview_buffer != nullptr) {
         // delete the buffer
         delete [] liveview_buffer;
+    }
+    if (selected_codes != nullptr) {
+        delete [] selected_codes;
     }
 }
 
@@ -1138,7 +1223,7 @@ bool slr_driver::load_properties_min(void) {
     // the porperty list raw
     SCRSDK::CrDeviceProperty * prop_list = nullptr;
     // get the properties
-    SCRSDK::CrError status = SCRSDK::GetDeviceProperties(m_device_handle, &prop_list, &nprop);
+    SCRSDK::CrError status = SCRSDK::GetSelectDeviceProperties(m_device_handle, num_codes, selected_codes, &prop_list, &nprop);
     // ifthe property load failed
     if (CR_FAILED(status)) {
         // set the error state
@@ -1437,6 +1522,7 @@ bool slr_driver::load_properties_min(void) {
                 break;
         }
     }
+    SCRSDK::ReleaseDeviceProperties(m_device_handle, prop_list);
     // was successful
     return true;
 }
@@ -1473,6 +1559,372 @@ JSONPropertyMap * slr_driver::get_selected_properties_as_json(void) {
     can_undo_properties = true;
     // return a pointer to the avialable settings
     return available_settings;
+}
+
+bool slr_driver::load_snap_codes(void) {
+    // initialise the error check
+    error_check = false;
+    error_msg = "";
+    // the number of properties loaded
+    int32_t nprop = 0;
+    // the porperty list raw
+    SCRSDK::CrDeviceProperty * prop_list = nullptr;
+    // get the properties
+    SCRSDK::CrError status = SCRSDK::GetSelectDeviceProperties(m_device_handle, num_snap_codes, selected_snap_codes, &prop_list, &nprop);
+    // ifthe property load failed
+    if (CR_FAILED(status)) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: Failed to get device properties.\n";
+        return false;
+    }
+    // make sure the property list is not null
+    if (prop_list == nullptr) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: The device returned a null properties list.\n";
+        return false;
+    }
+    // for each property in the list
+    for (int32_t i = 0; i < nprop; i++) {
+        // get the property
+        auto prop = prop_list[i];
+        // get the code
+        uint32_t code = prop.GetCode();
+        //cli::tout << code << "\n";
+        // get the property name
+        std::string prop_name = enumMap[code];
+        // get the key version
+        std::string prop_key = string_to_key(prop_name);
+        // select based on property code
+        switch (code) {
+        case SCRSDK::CrDeviceProperty_FNumber: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint16_t> prop_e;
+            // set the property entry
+            set_property_entry<uint16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint16_t>((*snap_settings_meta)[prop_key], prop_e, cli::format_f_number);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_ShutterSpeed: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint32_t> prop_e;
+            // set the property entry
+            set_property_entry<uint32_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint32_t>((*snap_settings_meta)[prop_key], prop_e, cli::format_shutter_speed);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_ExtendedShutterSpeed: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint64_t> prop_e;
+            // set the property entry
+            set_property_entry<uint64_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint64_t>((*snap_settings_meta)[prop_key], prop_e, cli::format_extended_shutter_speed);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_WhiteBalance: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint16_t> prop_e;
+            // set the property entry
+            set_property_entry<uint16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint16_t>((*snap_settings_meta)[prop_key], prop_e, cli::format_white_balance);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_WhiteBalanceTint: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<int8_t> prop_e;
+            // set the property entry
+            set_property_entry<int8_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<int8_t>((*snap_settings_meta)[prop_key], prop_e, format_generic<int8_t>);
+            (*snap_settings_meta)[prop_key].step = (uint64_t)(*snap_settings_meta)[prop_key].possible_values.back();
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_IsoSensitivity: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint32_t> prop_e;
+            // set the property entry
+            set_property_entry<uint32_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint32_t>((*snap_settings_meta)[prop_key], prop_e, cli::format_iso_sensitivity);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedMode: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint8_t> prop_e;
+            // set the property entry
+            set_property_entry<uint8_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint8_t>((*snap_settings_meta)[prop_key], prop_e, format_iso_auto_min_mode);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedManual: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint64_t> prop_e;
+            // set the property entry
+            set_property_entry<uint64_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint64_t>((*snap_settings_meta)[prop_key], prop_e, cli::format_extended_shutter_speed);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_IsoAutoMinShutterSpeedPreset : {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint8_t> prop_e;
+            // set the property entry
+            set_property_entry<uint8_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint8_t>((*snap_settings_meta)[prop_key], prop_e, format_iso_auto_min_preset);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_ExposureProgramMode: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object    // get the properties
+            SCRSDK::CrError status = SCRSDK::GetSelectDeviceProperties(m_device_handle, num_snap_codes, selected_snap_codes, &prop_list, &nprop);
+            // ifthe property load failed
+            if (CR_FAILED(status)) {
+                // set the error state
+                error_check = true;
+                error_msg = "Error: Failed to get device properties.\n";
+                return false;
+            }
+            cli::PropertyValueEntry<uint32_t> prop_e;
+            // set the property entry
+            set_property_entry<uint32_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint32_t>((*snap_settings_meta)[prop_key], prop_e, cli::format_exposure_program_mode);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_FocusMode: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint16_t> prop_e;
+            // set the property entry
+            set_property_entry<uint16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint16_t>((*snap_settings_meta)[prop_key], prop_e, cli::format_focus_mode);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_FocusArea: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint16_t> prop_e;
+            // set the property entry
+            set_property_entry<uint16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint16_t>((*snap_settings_meta)[prop_key], prop_e, cli::format_focus_area);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_AspectRatio: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint16_t> prop_e;
+            // set the property entry
+            set_property_entry<uint16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint16_t>((*snap_settings_meta)[prop_key], prop_e, format_aspect_ratio);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_Colortemp: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint16_t> prop_e;
+            // set the property entry
+            set_property_entry<uint16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint16_t>((*snap_settings_meta)[prop_key], prop_e, format_generic<uint16_t>);
+            (*snap_settings_meta)[prop_key].step = (uint64_t)(*snap_settings_meta)[prop_key].possible_values.back();
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_StillImageQuality: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint16_t> prop_e;
+            // set the property entry
+            set_property_entry<uint16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint16_t>((*snap_settings_meta)[prop_key], prop_e, format_still_image_quality);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_ImageSize: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint16_t> prop_e;
+            // set the property entry
+            set_property_entry<uint16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint16_t>((*snap_settings_meta)[prop_key], prop_e, format_image_size);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_ExposureBiasCompensation: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<int16_t> prop_e;
+            // set the property entry
+            set_property_entry<int16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<int16_t>((*snap_settings_meta)[prop_key], prop_e, format_exposure_bias_compensation);
+            // break the case
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_DeviceOverheatingState: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<int8_t> prop_e;
+            // set the property entry
+            set_property_entry<int8_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<int8_t>((*snap_settings_meta)[prop_key], prop_e, format_overheating_state);
+            break;
+        }
+        case SCRSDK::CrDeviceProperty_FocusPositionCurrentValue: {
+            // create JSON-ify property
+            (*snap_settings_meta)[prop_key].name = prop_name;
+            // set the property type
+            (*snap_settings_meta)[prop_key].data_type = prop.GetValueType();
+            // define a property entry object
+            cli::PropertyValueEntry<uint16_t> prop_e;
+            // set the property entry
+            set_property_entry<uint16_t>(prop_e, prop);
+            // copy over the entry to a JSON-ify property
+            copyPropertyValueEntryToProperty<uint16_t>((*snap_settings_meta)[prop_key], prop_e, format_generic<uint16_t>);
+            (*snap_settings_meta)[prop_key].step = (uint64_t)(*snap_settings_meta)[prop_key].possible_values.back();
+            break;
+        }
+        default:
+            break;
+        }
+    }
+    SCRSDK::ReleaseDeviceProperties(m_device_handle, prop_list);
+    // was successful
+    return true;
+}
+
+/**
+ * @brief get_snap_properties_as_json - returns a property list of selected properties
+ * to display in the snap metadata.
+ *
+ * @return JSONPropertyMap : the property map
+ */
+JSONPropertyMap * slr_driver::get_snap_properties_as_json(void) {
+    // set the error state
+    error_check = false;
+    error_msg = "";
+    // clear the JSON map
+    snap_settings_meta->clear();
+    // load the snap codes
+    load_snap_codes();
+    return snap_settings_meta;
+}
+
+/**
+ * @brief get_focus_mode - gets just the focus mode
+ * @return int : the focus mode or -1 if error
+ */
+int slr_driver::get_focus_mode(void) {
+    // define the focus mode key
+    CrInt32u f_mode_key[] = { SCRSDK::CrDeviceProperty_FocusMode };
+    // the number of properties loaded
+    int32_t nprop = 0;
+    // the porperty list raw
+    SCRSDK::CrDeviceProperty * prop_list = nullptr;
+    // get the properties
+    SCRSDK::CrError status = SCRSDK::GetSelectDeviceProperties(m_device_handle, 1, f_mode_key, &prop_list, &nprop);
+    // ifthe property load failed
+    if (CR_FAILED(status)) {
+        // set the error state
+        error_check = true;
+        error_msg = "Error: Failed to get Focus Mode.\n";
+        return -1;
+    }
+    // get the current value
+    int retVal = (int)prop_list[0].GetCurrentValue();
+    // release the property list
+    SCRSDK::ReleaseDeviceProperties(m_device_handle, prop_list);
+    // return the value
+    return retVal;
 }
 
 /**
@@ -1942,7 +2394,26 @@ void slr_driver::OnWarningExt(CrInt32u warning, CrInt32 param1, CrInt32 param2, 
 /**
      * @brief CameraDevice::OnError  - overloaded from cli::CameraDevice - callback whenever there is an
      * eror being raised from the camera.
-     * @param error
+     * @param error    cli::text id(this->get_id());
+    cli::text msg = cli::get_message_desc(error);
+    if (!msg.empty()) {
+        // output is 2 line
+        cli::tout << std::endl << msg.data() << std::endl;
+        cli::tout << m_info->GetModel() << " (" << id.data() << ")" << std::endl;
+        if (SCRSDK::CrError_Connect_TimeOut == error) {
+            // append 1 line
+            cli::tout << "Please input '0' after Connect camera" << std::endl;
+            return;
+        }
+        if (SCRSDK::CrError_Connect_Disconnected == error)
+        {
+            return;
+        }
+        if (SCRSDK::CrError_Connect_SSH_ServerConnectFailed == error
+            || SCRSDK::CrError_Connect_SSH_InvalidParameter == error
+            || SCRSDK::CrError_Connect_SSH_ServerAuthenticationFailed == error
+            || SCRSDK::CrError_Connect_SSH_UserAuthenticationFailed == error
+            || SC
      */
 void slr_driver::OnError(CrInt32u error) {
     cli::text id(this->get_id());

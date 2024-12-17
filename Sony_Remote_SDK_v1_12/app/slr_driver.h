@@ -219,10 +219,24 @@ public:
     JSONPropertyMap * get_selected_properties_as_json(void);
 
     /**
+     * @brief get_snap_properties_as_json - returns a property list of selected properties
+     * to display in the snap metadata.
+     *
+     * @return JSONPropertyMap : the property map
+     */
+    JSONPropertyMap * get_snap_properties_as_json(void);
+
+    /**
      * @brief get_properties_json_object - return the property object
      * @return
      */
     JSONPropertyMap * get_properties_json_object(void) { return available_settings; }
+
+    /**
+     * @brief get_focus_mode - gets just the focus mode
+     * @return int : the focus mode or -1 if error
+     */
+    int get_focus_mode(void);
 
     /**
      * @brief undo_last_properties_change - restores the previous property settings if
@@ -416,12 +430,23 @@ private:
     JSONPropertyMap * available_settings;
     // the previous set of properties
     JSONPropertyMap * prev_available_settings;
+    // the settings JSON string for snap meta data
+    JSONPropertyMap * snap_settings_meta;
     // a can undo properties variable
     bool can_undo_properties;
     // the property enum to name map
     std::map<uint32_t, std::string> enumMap;
+    // the selected property code list
+    CrInt32u * selected_codes;
+    // the number of selected codes
+    CrInt32u num_codes;
+    // the selected property code list
+    CrInt32u * selected_snap_codes;
+    // the number of selected codes
+    CrInt32u num_snap_codes;
     // make the property code map
     void make_property_code_mapping(void);
+    bool load_snap_codes(void);
 };
 
 // define a shared pointer type for the camera device object
@@ -573,6 +598,13 @@ public:
      * @return std::string - the properties JSON string dump
      */
     std::string get_camera_properties_json(void);
+
+    /**
+     * @brief get_camera_snap_properties_json - gets the camera properties as a JSON string
+     * dump for snap metadata.
+     * @return std::string - the properties JSON string dump
+     */
+    std::string get_camera_snap_properties_json(void);
 
     /**
      * @brief does_camera_have_property - checks if the given key is in the property map

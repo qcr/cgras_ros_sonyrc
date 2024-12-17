@@ -384,8 +384,14 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
                 {"grid_x", grid_x},
                 {"grid_y", grid_y}
             };
+            // get the caamera properties
+            std::string snap_props = cam_man->get_camera_snap_properties_json();
             // set the meta data
             camera_snap_result.metadata = metadata.dump();
+            // Remove the closing brace '}'
+            camera_snap_result.metadata.pop_back();
+            // Append "properties" without its opening '{'
+            camera_snap_result.metadata += ", " + snap_props.substr(1);
             // delete any files in the ram drive
             deleteFilesInDirectory(ram_path);
             // if there was a preempt request
