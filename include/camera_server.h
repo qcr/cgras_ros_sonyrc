@@ -174,6 +174,8 @@ private:
     bool is_camera_reconnecting;
     // the snapshot timeout
     unsigned int snapshot_time_out;
+    // the snap service mutex
+    bool is_in_snap;
 
     /**
      * @brief liveview_timer_callback - the callback function for processing live-view image

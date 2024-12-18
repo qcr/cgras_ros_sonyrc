@@ -210,6 +210,8 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     is_camera_reconnecting = true;
     // set the current goal variable
     curr_goal = nullptr;
+    // not in snap
+    is_in_snap = false;
 }
 
 camera_server::~camera_server(void) {
@@ -304,15 +306,19 @@ void camera_server::release_the_camera(void) {
  * @param goal : a pointer to the snap-action goal
  */
 void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal) {
+    // avoid reenterance
+    if (is_in_snap) return;
     // initialise the settings result
     camera_snap_result.error = "";
     camera_snap_result.metadata = "";
+    is_in_snap = true;
     // if the camera is reconnecting
     if (is_camera_reconnecting) {
         // the error message
         camera_snap_result.error = "Error: The camera is reconnecting, please try again later.";
         // send the result aborted
         snap_server->setAborted(camera_snap_result);
+        is_in_snap = false;
         return;
     }
     // get the goal command
@@ -336,6 +342,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             camera_snap_result.error += *cam_man->get_error_message();
             // send the result aborted
             snap_server->setAborted(camera_snap_result);
+            is_in_snap = false;
         } else {
             debug_stream << "HAVE SNAPSHOT \n";
             //ros::Duration elapsed_time = ros::Time::now() - start_time;
@@ -355,6 +362,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
                 camera_snap_result.error = "Error: Could not load image from file path: " + snap_filepath + " .";
                 // send the result aborted
                 snap_server->setAborted(camera_snap_result);
+                is_in_snap = false;
                 return;
             }
             // define a cv image bridge
@@ -403,6 +411,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
                 // send the success result
                 snap_server->setSucceeded(camera_snap_result);
             }
+            is_in_snap = false;
         }
 #else
         // load the image
@@ -458,6 +467,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
         camera_snap_result.error = "Warning: The " + goal_command + " command is either malformed or not implemented.";
         // send the result aborted
         snap_server->setAborted(camera_snap_result);
+        is_in_snap = false;
     }
 }
 
