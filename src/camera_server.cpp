@@ -397,7 +397,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
                 {"grid_x", grid_x},
                 {"grid_y", grid_y}
             };
-            // get the caamera properties
+            // get the camera properties
             std::string snap_props = cam_man->get_camera_snap_properties_json();
             // set the meta data
             camera_snap_result.metadata = metadata.dump();
