@@ -311,6 +311,7 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
     // initialise the settings result
     camera_snap_result.error = "";
     camera_snap_result.metadata = "";
+    camera_snap_feedback.status = "";
     is_in_snap = true;
     // if the camera is reconnecting
     if (is_camera_reconnecting) {
@@ -349,6 +350,10 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             //ROS_INFO("Snapshot took for %.2f seconds.", elapsed_time.toSec());
             // stop the timeout
             ss_timeout.stop();
+            // set the feedback
+            camera_snap_feedback.status = "OK";
+            // send feedback message
+            snap_server->publishFeedback(camera_snap_feedback);
             // make sure the live-view is restarted
             // liveview_timer.start();
             // get the filepath

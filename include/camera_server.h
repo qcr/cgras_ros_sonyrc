@@ -142,6 +142,8 @@ private:
     camera_setting_action * settings_server;
     // the camera snap result variable
     cgras_messages::SnapResult camera_snap_result;
+    // the camera snap feedback variable
+    cgras_messages::SnapFeedback camera_snap_feedback;
     // the camera setting result variable
     cgras_messages::CameraSettingResult camera_setting_result;
     // the live-view image transport
