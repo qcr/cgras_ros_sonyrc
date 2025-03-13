@@ -134,7 +134,7 @@ private:
     std::string settings_path;
     // the properties settings
     std::string properties_initial;
-    // the already initialised varaible
+    // the already initialised variable
     bool already_initialised;
     // the action snap server
     camera_snap_action * snap_server;
@@ -160,6 +160,8 @@ private:
     ros::Publisher heartbeat_pub;
     // the debug publisher
     ros::Publisher debug_pub;
+    // the camera power cycle publisher
+    ros::Publisher power_cycle_pub;
     // a timer for outputing debug info
     ros::Timer debug_timer;
     // a variable to measure if there are debug subscribers
@@ -172,8 +174,20 @@ private:
     ros::Timer reconnect_timer;
     // the heartbeat timer event
     ros::Timer heartbeat_timer;
+    // the power on timer event
+    ros::Timer power_on_timer;
+    // the reconnect period
+    double reconnect_period;
+    // the reconnect time allowance before power cycle
+    int power_cycle_time_off;
+    // the period to wait before the camera is powered on after a power off
+    int power_cycle_time_on;
+    // the reconnect time allowance count-down before power cycle
+    double reconnect_t_allowance;
     // the reconnection indication variable
     bool is_camera_reconnecting;
+    // the camera power cycle indication variable
+    bool is_camera_power_cycle;
     // the snapshot timeout
     unsigned int snapshot_time_out;
     // the snap service mutex
@@ -228,4 +242,10 @@ private:
      * periodically.
      */
     void debug_publish_callback(const ros::TimerEvent&);
+
+    /**
+     * @brief camera_power_back_on_callback - the callback executed by a timer after the camera has
+     * been powered in a camera power cycle restart.
+     */
+    void camera_power_back_on_callback(const ros::TimerEvent &);
 };

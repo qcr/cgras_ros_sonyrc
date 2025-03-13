@@ -54,6 +54,8 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     std::string heartbeat_top;
     // the debug topic
     std::string debug_top;
+    // the camera power cycle topic
+    std::string camera_power_top;
     // the live-view rate in Hz
     double liveview_rate = 15.0;
     // the camera reconnect rate in Hz
@@ -68,6 +70,12 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     already_initialised = false;
     // the snapshot timeout in seconds
     snapshot_time_out = 5;
+    // time to power cycle off
+    power_cycle_time_off = 300;
+    // time to power cycle back on
+    power_cycle_time_on = 10;
+    // set the is in power cycle variable
+    is_camera_power_cycle = false;
 
     if (!ros::param::get("snap_topic", snap_top) ) {
         snap_top = "/cgras/camera/snap";
@@ -94,6 +102,11 @@ camera_server::camera_server(ros::NodeHandle * nh) {
         // ROS_INFO("Failed to load debug_topic from the parameter server, using %s instead.", debug_top.c_str());
         debug_stream << "Failed to load debug_topic from the parameter server, using " << debug_top << " instead.\n";
     }
+    if (!ros::param::get("power_cycle_topic", camera_power_top)) {
+        camera_power_top = "/camera_enclosure/command_CAMERA_POWER";
+        // ROS_INFO("Failed to load camera_power_top from the parameter server, using %s instead.", camera_power_top.c_str());
+        debug_stream << "Failed to load camera_power_top from the parameter server, using " << camera_power_top << " instead.\n";
+    }
     if (!ros::param::get("liveview_frame_rate", liveview_rate)) {
         liveview_rate = 15.0;
         // ROS_INFO("Failed to load liveview_frame_rate from the parameter server, using %f instead.", liveview_rate);
@@ -110,11 +123,23 @@ camera_server::camera_server(ros::NodeHandle * nh) {
         debug_stream << "Failed to load heartbeat_rate from the parameter server, using " << heartbeat_rate << " instead.\n";
     }
     // temp variable
-    double snap_to = 10.0;
-    if (!ros::param::get("snapshot_timeout", snap_to)) {
-        // ROS_INFO("Failed to load snapshot_timeout from the parameter server, using %u instead.", snapshot_time_out);
+    double temp_val = 10.0;
+    if (!ros::param::get("snapshot_timeout", temp_val)) {
         debug_stream << "Failed to load snapshot_timeout from the parameter server, using " << snapshot_time_out << " instead.\n";
-    } else { snapshot_time_out = (unsigned int)snap_to; }
+    } else { snapshot_time_out = (unsigned int)temp_val; }
+
+    if (!ros::param::get("power_cycle_time_off", temp_val)) {
+        debug_stream << "Failed to load power_cycle_time_off from the parameter server, using " << power_cycle_time_off << " instead.\n";
+    } else { power_cycle_time_off = (int)temp_val; }
+
+    // set the count-dowm variable
+    reconnect_t_allowance = power_cycle_time_off;
+
+    if (!ros::param::get("power_cycle_time_on", temp_val)) {
+        debug_stream << "Failed to load power_cycle_time_off from the parameter server, using " << power_cycle_time_on << " instead.\n";
+    } else { power_cycle_time_on = (int)temp_val; }
+
+
     if (!ros::param::get("ram_path", ram_path)) {
         // get the current working path
         ram_path = fs::current_path().native();
@@ -185,6 +210,8 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     debug_pub = this_nh->advertise<std_msgs::String>(debug_top, 10,
                                                      boost::bind(&camera_server::debug_connect_callback, this),
                                                      boost::bind(&camera_server::debug_disconnect_callback, this));
+    // the camera power cycle topic
+    power_cycle_pub = this_nh->advertise<std_msgs::String>(camera_power_top, 1);
     // create an SDK camera manager
     cam_man = new camera_connection_manager();
     // initialise the live-view image
@@ -201,8 +228,14 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     heartbeat_timer.stop();
     // create the debug timer event
     debug_timer = this_nh->createTimer(ros::Duration(0.1), &camera_server::debug_publish_callback, this);
+    // start the turn on timer
+    power_on_timer = this_nh->createTimer(ros::Duration(power_cycle_time_on),
+                                          &camera_server::camera_power_back_on_callback, this, true);
+    power_on_timer.stop();
+    // set the reconect period
+    reconnect_period = 1.0/camera_reconnect_rate;
     // create the camera reconnect timer event
-    reconnect_timer = this_nh->createTimer(ros::Duration(1.0/camera_reconnect_rate),
+    reconnect_timer = this_nh->createTimer(ros::Duration(reconnect_period),
                                          &camera_server::camera_timed_reconnect_callback, this);
     // make sure the reconnect timer is started
     reconnect_timer.start();
@@ -719,6 +752,23 @@ void camera_server::liveview_timer_callback(const ros::TimerEvent & e) {
  */
 void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
 #ifndef DEBUGGING
+    // if in power cycle
+    if (is_camera_power_cycle) {
+        // publish power cycle once
+        if (reconnect_t_allowance < 0.0) {
+            // define a string message
+            std_msgs::String msg;
+            // set the data
+            msg.data = "0";
+            // publish power cycle off
+            power_cycle_pub.publish(msg);
+            // reset the reconnection allowance
+            reconnect_t_allowance = power_cycle_time_off;
+            // set the timer to power the camera on
+            power_on_timer.start();
+        }
+        return;
+    }
     // reconnecting
     is_camera_reconnecting = true;
     // do basic test first
@@ -743,6 +793,10 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
     release_the_camera();
     // give time for the camera to ready
     ros::Duration(2.0).sleep();
+    // decrement the allowed time
+    reconnect_t_allowance -= reconnect_period;
+    // set power cycle state
+    is_camera_power_cycle = (reconnect_t_allowance < 0.0);
     // try to reconnect
     if (connect_to_camera()) {
         // ROS_INFO("Camera is connected");
@@ -908,3 +962,23 @@ void camera_server::debug_publish_callback(const ros::TimerEvent&) {
     // get any debug info from the camera manager
     debug_stream << cam_man->get_debug() << "\n";
 }
+
+/**
+ * @brief camera_power_back_on_callback - the callback executed by a timer after the camera has
+ * been powered in a camera power cycle restart.
+ */
+void camera_server::camera_power_back_on_callback(const ros::TimerEvent & e) {
+    // stop this timer
+    power_on_timer.stop();
+    // define a string message
+    std_msgs::String msg;
+    // set the data
+    msg.data = "1";
+    // power the camera back on
+    power_cycle_pub.publish(msg);
+    // wait a few seconds before trying to reconnect
+    ros::Duration(2.0).sleep();
+    // power cycle is finished - resume trying to reconnect
+    is_camera_power_cycle = false;
+}
+

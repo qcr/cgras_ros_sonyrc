@@ -6,9 +6,12 @@ setting_topic: "/cgras/camera/setting"
 liveview_topic: "/cgras/camera/liveview"
 heartbeat_topic: "/cgras/camera/heartbeat"
 debug_topic: "/cgras/camera/debug"
+power_cycle_topic: "/camera_enclosure/command_CAMERA_POWER"
 liveview_frame_rate: 15.0 # The Hz frame rate
 camera_reconnect_rate: 0.5 # The Hz rate for attempting camera reconnect ina catastrophic disconnect
 heartbeat_rate: 2.0 # every two seconds
 snapshot_timeout: 10.0 # if the snapshot fails if after full shutter an image file is not returned within this time
+power_cycle_time_off: 30.0 # the time to wait for a reconnection before starting a camera power cycle
+power_cycle_time_on: 1.0 # the time to wait before powering the camera back on
 
 # camera configuration parameters
