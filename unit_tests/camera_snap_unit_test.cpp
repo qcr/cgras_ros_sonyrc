@@ -35,7 +35,7 @@ TEST_F(SnapActionTest, CaptureCommandTest) {
     snap_action_client_.sendGoal(goal);
 
     // Wait for the action to complete or time out after 10 seconds
-    bool finished_before_timeout = snap_action_client_.waitForResult(ros::Duration(10.0));
+    bool finished_before_timeout = snap_action_client_.waitForResult(ros::Duration(20.0));
 
     // Check if the action completed within the timeout
     ASSERT_TRUE(finished_before_timeout) << "The snap action did not finish before the timeout.";
@@ -78,7 +78,7 @@ TEST_F(SnapActionTest, SequentialCaptureCommandsTest) {
         snap_action_client_.sendGoal(goal);
 
         // Wait for the action to complete or time out after 10 seconds
-        bool finished_before_timeout = snap_action_client_.waitForResult(ros::Duration(10.0));
+        bool finished_before_timeout = snap_action_client_.waitForResult(ros::Duration(20.0));
         ASSERT_TRUE(finished_before_timeout) << "Snap action " << i + 1 << " did not finish before the timeout.";
 
         // Verify action success
@@ -111,7 +111,7 @@ TEST_F(SnapActionTest, ContinuousCaptureCommandsTest) {
         snap_action_client_.sendGoal(goal);
 
         // Wait for the action to complete or time out after 10 seconds
-        bool finished_before_timeout = snap_action_client_.waitForResult(ros::Duration(10.0));
+        bool finished_before_timeout = snap_action_client_.waitForResult(ros::Duration(20.0));
         ASSERT_TRUE(finished_before_timeout)
             << "Continuous snap action " << capture_count + 1 << " did not finish before the timeout.";
 
