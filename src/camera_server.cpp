@@ -1,4 +1,5 @@
 
+
 #include "camera_server.h"
 
 void stripTrailingNewlinesExceptOne(std::stringstream& ds) {
@@ -37,6 +38,19 @@ void deleteFilesInDirectory(const std::string& directoryPath) {
     }
 }
 
+std::string save_json_to_file(json & json_obj, std::string file_path) {
+    // get a file stream
+    std::ofstream file(file_path.c_str());
+    // open the file stream
+    if (file.is_open()) {
+        file << json_obj.dump(4);  // Pretty print with 4-space indent
+        file.close();
+        return "";
+    } else {
+        return std::string("Unable to open file for writing.");
+    }
+}
+
 /**
  * @brief camera_server - The camera service contructor
  * @param nh : the ROS node handle
@@ -63,7 +77,7 @@ camera_server::camera_server(ros::NodeHandle * nh) {
     // the heartbeat duration in secs
     double heartbeat_rate = 2.0;
     // initialise the properties path
-    std::string properties_initial_path = "";
+    properties_initial_path = "";
     // the empty properties list
     properties_initial = "";
     // not yet initialised
@@ -391,11 +405,17 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             // liveview_timer.start();
             // get the filepath
             std::string snap_filepath = cam_man->get_snapshot_filepath();
-            // load the image
-            cv::Mat cv_image = cv::imread(snap_filepath, cv::IMREAD_COLOR);
-
-            // Check if the image was loaded successfully
-            if (cv_image.empty()) {
+            // define the message
+            sensor_msgs::Image im_msg;
+            im_msg.header.stamp = ros::Time::now();
+            im_msg.encoding = "jpeg";  // Nonstandard, but makes intent clear
+            im_msg.height = 0;  // Not meaningful for compressed data
+            im_msg.width = 0;
+            im_msg.step = 0;
+            // load the image file
+            std::ifstream file(snap_filepath, std::ios::binary);
+            // if the file
+            if (!file) {
                 // set error message
                 camera_snap_result.error = "Error: Could not load image from file path: " + snap_filepath + " .";
                 // send the result aborted
@@ -403,13 +423,13 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
                 is_in_snap = false;
                 return;
             }
-            // define a cv image bridge
-            cv_bridge::CvImage cv_bridge_image;
-            // Set encoding and image data
-            cv_bridge_image.encoding = "bgr8";
-            cv_bridge_image.image = cv_image;
+            // set the data
+            im_msg.data = std::vector<uint8_t>((std::istreambuf_iterator<char>(file)),
+                                             std::istreambuf_iterator<char>());
+            // close the file
+            file.close();
             // set the return image
-            camera_snap_result.image = *(cv_bridge_image.toImageMsg());
+            camera_snap_result.image = im_msg;
 
             // get the tile coordinates
             int32_t tile_x = goal->tile_x;
@@ -600,6 +620,8 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
                         camera_setting_result.config = cam_man->get_camera_properties_json(props);
                         // send success
                         settings_server->setSucceeded(camera_setting_result);
+                        // save settings
+                	 save_settings_persist();
                     }
 #else
                     // return the particular property values
@@ -643,6 +665,8 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
                 camera_setting_result.config = cam_man->get_camera_properties_json();
                 // send success
                 settings_server->setSucceeded(camera_setting_result);
+                // save settings
+                save_settings_persist();
             } else {
                 // the error message
                 camera_setting_result.error = *cam_man->get_error_message();
@@ -666,6 +690,8 @@ void camera_server::camera_setting_cb(const cgras_messages::CameraSettingGoalCon
             camera_setting_result.config = cam_man->get_camera_properties_json();
             // send success
             settings_server->setSucceeded(camera_setting_result);
+            // save settings
+            save_settings_persist();
         } else {
             // the error message
             camera_setting_result.error = *cam_man->get_error_message();
@@ -797,6 +823,12 @@ void camera_server::camera_timed_reconnect_callback(const ros::TimerEvent & e) {
     reconnect_t_allowance -= reconnect_period;
     // set power cycle state
     is_camera_power_cycle = (reconnect_t_allowance < 0.0);
+    // define a string message
+    std_msgs::String msg;
+    // set the data
+    msg.data = "1";
+    // publish power cycle on - just in case the camera is not yet on
+    power_cycle_pub.publish(msg);
     // try to reconnect
     if (connect_to_camera()) {
         // ROS_INFO("Camera is connected");
@@ -908,7 +940,9 @@ bool camera_server::set_initial_properties(void) {
         ROS_INFO("%s", cam_man->get_camera_properties_json().c_str());
         return false;
     }
-    ROS_INFO("%s", cam_man->get_camera_properties_json().c_str());
+    // save settings
+    save_settings_persist();
+    // ROS_INFO("%s", cam_man->get_camera_properties_json().c_str());
     return true;
 }
 
@@ -981,4 +1015,23 @@ void camera_server::camera_power_back_on_callback(const ros::TimerEvent & e) {
     // power cycle is finished - resume trying to reconnect
     is_camera_power_cycle = false;
 }
+
+/**
+* @brief save_settings_persist - saves the camera settings to file
+*/
+void camera_server::save_settings_persist(void) {
+    // make sure there is a properties file
+    if (properties_initial_path == "") {
+    	debug_stream << "Properties file error: No properties file path in params \n";
+        return;
+    }
+    // get the current properties
+    std::string cur_props = cam_man->get_camera_properties_json();
+    json properties_json_data = json::parse(cur_props);
+    std::string res = save_json_to_file(properties_json_data, properties_initial_path);
+    if (!res.empty()) {
+        debug_stream << "Properties error: Failed to persist properties \n";
+    }
+}
+
 

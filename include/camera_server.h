@@ -132,6 +132,8 @@ private:
     std::string ram_path;
     // the settings path
     std::string settings_path;
+    // the initial properties file path
+    std::string properties_initial_path;
     // the properties settings
     std::string properties_initial;
     // the already initialised variable
@@ -248,4 +250,10 @@ private:
      * been powered in a camera power cycle restart.
      */
     void camera_power_back_on_callback(const ros::TimerEvent &);
+    
+    /**
+     * @brief save_settings_persist - saves the camera settings to file
+     */
+    void save_settings_persist(void);
 };
+
