@@ -5,6 +5,7 @@
 #include <ros/console.h>
 #include <image_transport/image_transport.h>
 #include <sensor_msgs/Image.h>
+#include <sensor_msgs/CompressedImage.h>
 #include <sensor_msgs/image_encodings.h>
 #include <std_msgs/String.h>
 #include <opencv2/opencv.hpp>
@@ -256,4 +257,3 @@ private:
      */
     void save_settings_persist(void);
 };
-

@@ -405,29 +405,27 @@ void camera_server::camera_snap_cb(const cgras_messages::SnapGoalConstPtr & goal
             // liveview_timer.start();
             // get the filepath
             std::string snap_filepath = cam_man->get_snapshot_filepath();
-            // define the message
-            sensor_msgs::Image im_msg;
-            im_msg.header.stamp = ros::Time::now();
-            im_msg.encoding = "jpeg";  // Nonstandard, but makes intent clear
-            im_msg.height = 0;  // Not meaningful for compressed data
-            im_msg.width = 0;
-            im_msg.step = 0;
-            // load the image file
-            std::ifstream file(snap_filepath, std::ios::binary);
-            // if the file
-            if (!file) {
-                // set error message
-                camera_snap_result.error = "Error: Could not load image from file path: " + snap_filepath + " .";
-                // send the result aborted
+            
+            // Load image into cv::Mat (decoded pixel format)
+            cv::Mat image = cv::imread(snap_filepath, cv::IMREAD_COLOR);
+            
+            if (image.empty()) {
+                camera_snap_result.error = "Error: Could not load image from file path: " + snap_filepath;
                 snap_server->setAborted(camera_snap_result);
                 is_in_snap = false;
                 return;
             }
-            // set the data
-            im_msg.data = std::vector<uint8_t>((std::istreambuf_iterator<char>(file)),
-                                             std::istreambuf_iterator<char>());
-            // close the file
-            file.close();
+
+            // Re-encode as JPEG into memory
+            std::vector<uchar> jpeg_buf;
+            cv::imencode(".jpg", image, jpeg_buf);
+
+            // Set CompressedImage message
+            sensor_msgs::CompressedImage im_msg;
+            im_msg.header.stamp = ros::Time::now();
+            im_msg.format = "jpeg";
+            im_msg.data = std::move(jpeg_buf);
+            
             // set the return image
             camera_snap_result.image = im_msg;
 
